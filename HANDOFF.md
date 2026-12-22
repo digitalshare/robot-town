@@ -1,0 +1,23 @@
+# Robot Town handoff through Phase 14
+
+Start with [the simulation guide](SIMULATION.md) for controls, economy rules, save behavior, test coverage and Blender export commands. The app runs in a browser with Three.js, Rapier and Web Audio. Generated geometry is tracked. Blender is optional for normal development.
+
+## Resume in a fresh session
+
+1. Start from the latest GitHub `master` of `digitalshare/robot-town`. Check `git status` and create a new topic branch before editing.
+2. Run `npm ci`, then `npx playwright install chromium` for browser tests. Run `npm run dev` to play. Use a browser with WebGL 2 and WebAssembly.
+3. Run `npm run build`, `npm run verify:missions`, `npm run verify:region` and `npm run verify`. The browser smoke test should report the DATA CORE HUB tooltip. See the simulation guide for the other checks. The production build warns about large chunks, including the physics runtime.
+4. To exercise the latest feature, chart a signal under **Economy → Missions**. After the drone returns, build an outpost under **Economy → Regions**. Send a train, follow it and press Escape. Check the ledger on return and reload to confirm the site persists.
+
+Browser saves stay in local storage. Export a town before switching browser profiles or origins if you want to carry it over. Imported towns require renewed consent for recurring trade. Normal gameplay runs without AI credentials.
+
+## Where to work
+
+- `src/main.js` wires the application together. `src/town/townRobots.js` advances simulation systems.
+- `src/town/townStore.js` owns persistence and import handling. Preserve older saves and test reloads during paid trips.
+- `src/town/missions.js` handles exploration. `src/town/region.js` handles site levels, stock, freight and automatic dispatch. `src/town/railway.js` builds stations, trains and animated residents.
+- `src/ui/region.js` handles player controls. `src/core/fleetCamera.js` handles the train camera. `scripts/verify-region.mjs` covers the trade loop.
+
+## Proposed Phase 15
+
+Living Cities is a proposal pending user direction. Remote residents currently animate on platforms. They have no individual records, jobs or accessible settlement interiors. Start by deciding how housing capacity, employment and migration interact with the existing town roster. Add stable resident identities and migration tests for older saves before wiring those records into the scene. Keep regional residents distinct from recruited crew to avoid counting the same robot twice.

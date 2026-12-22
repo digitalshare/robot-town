@@ -1,3 +1,11 @@
+import { setupAudio } from './ui/audio.js';
+import { installHorizon } from './town/horizon.js';
+import { startWorld } from './town/world.js';
+import { setupEconomy } from './ui/economy.js';
+import { createCinema } from './core/cinema.js';
+import { fleetCamera } from './core/fleetCamera.js';
+import { createWeather } from './core/weather.js';
+import { setupSimulation } from './ui/simulation.js';
 import * as THREE from 'three';
 import { createRenderer } from './core/renderer.js';
 import { createCamera, createControls, resizeCamera } from './core/camera.js';
@@ -28,7 +36,9 @@ import { createInteriorFlow } from './flow/interiorFlow.js';
 
 const renderer = createRenderer(document.getElementById('app'));
 const scene = new THREE.Scene();
-const { sun } = setupEnvironment(scene, renderer);
+const { sun, sky } = setupEnvironment(scene, renderer);
+const weather = createWeather(scene, sun, sky);
+const updateHorizon = installHorizon(scene);
 
 const camera = createCamera();
 const controls = createControls(camera, renderer.domElement);
@@ -64,11 +74,19 @@ scene.add(manager.town);
 const townRobots = createTownRobots({
   townStore,
   parent: manager.town,
+  getHour: () => weather.hour,
+  getCloud: () => Math.max(weather.haze, weather.wetness),
   buildings: buildingsGroup,
   getGrid: () => manager.getGrid(),
   onBuildingTransition: handleRobotBuildingTransition,
 });
-frameSun(sun, manager.getGrid().bounds);
+let weatherBounds = manager.getGrid().bounds;
+frameSun(sun, weatherBounds);
+const cinema = createCinema(renderer);
+const chase = fleetCamera(townRobots, controls);
+const session = startWorld(townStore, weather, townRobots.operations);
+const updateSimulation = setupSimulation(weather, townRobots, cinema.quality);
+const updateEconomy = setupEconomy(townStore, manager, townRobots.operations, locate, session, townRobots.expedition, townRobots.railway);
 
 const sectorChip = document.getElementById('sector-chip');
 const mapChip = document.getElementById('map-chip');
@@ -76,7 +94,7 @@ const tooltip = document.getElementById('tooltip');
 sectorChip.textContent = SECTOR.label;
 mapChip.textContent = mapChipLabel(townStore.getState().expansions);
 
-const hover = createHover(camera, renderer.domElement, buildingsGroup, tooltip, townRobots.pickRobot);
+const hover = createHover(camera, renderer.domElement, buildingsGroup, tooltip, townRobots.pickStreet);
 const interior = createInteriorView({
   townStore,
   dom: renderer.domElement,
@@ -125,6 +143,7 @@ const objectPanel = createObjectPanel({
   onReference: (entry, record) => menu.openObjectTool(record, entry),
 });
 const robotPanel = createRobotPanel({
+  operations: townRobots.operations,
   townStore,
   interiorView: interior,
   onFirstPerson: enterRobotView,
@@ -166,7 +185,8 @@ menu.onClose(() => flow.cancel());
 menu.onClose(() => robotPanel.hide());
 
 hover.onClick((hit) => {
-  if (interior.isActive() || siteSelect.isActive() || menu.isOpen()) return;
+  if (chase.active || interior.isActive() || siteSelect.isActive() || menu.isOpen()) return;
+  if (hit?.kind === 'ball') return townRobots.kick(hit);
   if (hit?.kind === 'robot') {
     townRobots.select(hit.id);
     showRobot(hit.id);
@@ -347,6 +367,10 @@ function updateRobotCamera(node, dt = 1 / 60) {
   const height = Math.max(1, bounds.max.y - bounds.min.y);
   const eye = new THREE.Vector3(origin.x, bounds.min.y + height * 0.78, origin.z);
   const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(node.getWorldQuaternion(new THREE.Quaternion()));
+  if (node.userData.inTaxi) {
+    eye.y = origin.y + 2.1;
+    eye.addScaledVector(forward, 0.7);
+  }
   const target = new THREE.Vector3(eye.x + forward.x, eye.y + forward.y * 0.05, eye.z + forward.z);
   if (!robotCameraPose.initialized || robotCameraPose.node !== node) {
     robotCameraPose.node = node;
@@ -620,7 +644,8 @@ function renderRobotVisitPlan() {
     : plan.phase === 'inside'
       ? `INSIDE: ${plan.current?.name ?? 'BUILDING'}`
       : 'ON STREET';
-  robotPovStatus.textContent = status;
+  robotPovStatus.textContent = ['working', 'boarding', 'riding'].includes(plan.phase)
+    ? townRobots.operations.status(activeRobotView.id).action.toUpperCase() : status;
   robotPovHistory.replaceChildren(
     ...plan.history.map((entry) => {
       const item = document.createElement('li');
@@ -640,13 +665,60 @@ function renderRobotVisitPlan() {
 
 robotPovExit.addEventListener('click', exitRobotView);
 
-function locate(x, z) {
+function locate(x, z, zoom) {
+  if (zoom) {
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+  }
   const dx = x - controls.target.x;
   const dz = z - controls.target.z;
   controls.target.set(x, 0, z);
   camera.position.x += dx;
   camera.position.z += dz;
   controls.update();
+}
+
+let tracking = null;
+const stopTracking = document.querySelector('#stop-tracking');
+
+function restoreMap() {
+  if (!tracking) return;
+  camera.position.copy(tracking.position);
+  controls.target.copy(tracking.target);
+  camera.zoom = tracking.zoom;
+  camera.updateProjectionMatrix();
+  controls.update();
+  tracking = null;
+  stopTracking.hidden = true;
+}
+
+document.querySelector('#watch-crew').onclick = () => trackCrew(townRobots.operations.worker());
+document.querySelector('#follow-survey').onclick = () => trackCrew(townRobots.operations.community().leader);
+document.querySelector('#follow-leader').onclick = () => trackCrew(townRobots.operations.councilReport().candidates[0]?.id);
+function trackCrew(id) {
+  if (!id) return;
+  tracking = { id, position: camera.position.clone(), target: controls.target.clone(), zoom: camera.zoom };
+  camera.zoom = controls.maxZoom;
+  camera.updateProjectionMatrix();
+  stopTracking.hidden = false;
+  document.querySelector('#simulation').open = false;
+  document.querySelector('#economy').open = false;
+}
+stopTracking.onclick = restoreMap;
+
+function followCrew() {
+  if (!tracking) return;
+  const node = townRobots.nodeFor(tracking.id);
+  const duty = townRobots.operations.status(tracking.id);
+  if (!node?.visible || interior.isActive() || walkView.isActive() || activeRobotView || siteSelect.isActive() || menu.isOpen()) {
+    restoreMap();
+    return;
+  }
+  const offset = node.position.clone().sub(controls.target);
+  offset.y += 1;
+  camera.position.add(offset);
+  controls.target.add(offset);
+  stopTracking.textContent = node.userData.name + ' · ' + duty.action + '   ×';
 }
 
 let expansions = townStore.getState().expansions;
@@ -674,10 +746,12 @@ townStore.subscribe((state, reason) => {
     return;
   }
   if (reason !== 'expand') return;
+  restoreMap();
   const shift = (state.expansions - expansions) * ROAD_SPACING;
   expansions = state.expansions;
   siteSelect.exit();
-  frameSun(sun, manager.getGrid().bounds);
+  weatherBounds = manager.getGrid().bounds;
+  frameSun(sun, weatherBounds);
   if (!shift) return;
   camera.position.x += shift;
   controls.target.x += shift;
@@ -697,6 +771,20 @@ window.addEventListener('resize', () => {
 window.addEventListener(
   'keydown',
   (e) => {
+    if (e.key === 'Escape' && document.querySelector('#economy').open) {
+      document.querySelector('#economy').open = false;
+      return;
+    }
+    if (chase.active && e.key === 'Escape') {
+      chase.close();
+      e.stopPropagation();
+      return;
+    }
+    if (chase.active && e.code === 'KeyF') chase.close();
+    if (e.key === 'Escape' && tracking) {
+      restoreMap();
+      return;
+    }
     if (e.key === 'Escape' && walkView.isActive()) {
       exitWalkView();
       e.stopPropagation();
@@ -823,6 +911,7 @@ window.__town__ = {
     remove: (id) => townStore.removeRobot(id),
     pickAt: (x, y) => objectSelect.pickAt(x, y),
   },
+  transport: () => ({ ...townRobots.traffic.stats, camera: chase.active, quality: cinema.quality.level }),
   townRobots: {
     count: () => townRobots.count(),
     positions: () => townRobots.positions(),
@@ -884,11 +973,25 @@ window.__town__ = {
   },
 };
 
+const updateAudio = setupAudio(townRobots, weather, interior);
 const clock = new THREE.Clock();
 let ready = false;
 renderer.setAnimationLoop(() => {
   const dt = clock.getDelta();
+  if (document.hidden) return;
   townRobots.update(dt);
+  robotPanel.refreshDuty();
+  followCrew();
+  if (chase.active && (interior.isActive() || menu.isOpen() || siteSelect.isActive() || activeRobotView)) chase.close();
+  chase.update(dt);
+  const outsideCamera = chase.active ? chase.camera : activeRobotView ? robotCamera : walkView.isActive() ? walkCamera : camera;
+  weather.update(dt, outsideCamera, controls.target, weatherBounds);
+  townRobots.traffic.illuminate(weather.darkness);
+  manager.updateCooling(dt, townRobots.operations.report().fault);
+  const hideControls = chase.active || Boolean(tracking) || interior.isActive() || walkView.isActive() || Boolean(activeRobotView) || siteSelect.isActive();
+  updateSimulation(hideControls);
+  updateEconomy(hideControls || menu.isOpen() || robotPanel.isVisible() || Boolean(manager.getReview()));
+  if (!interior.isActive()) manager.updateWind(dt);
   if (activeRobotView) renderRobotVisitPlan();
   if (activeRobotView) renderRobotMinimap();
   if (interior.isActive()) {
@@ -898,18 +1001,23 @@ renderer.setAnimationLoop(() => {
       renderer.render(interior.scene, robotCamera);
     } else renderer.render(interior.scene, interior.camera);
   } else {
-    if (activeRobotView?.scene === 'town') {
+    if (chase.active) {
+      tooltip.classList.remove('visible');
+    } else if (activeRobotView?.scene === 'town') {
       if (!updateRobotCamera(townRobots.nodeFor(activeRobotView.id), dt)) exitRobotView();
-      renderer.render(scene, robotCamera);
     } else if (walkView.isActive()) {
       walkView.update(dt);
-      renderer.render(scene, walkCamera);
     } else {
       controls.update();
       hover.update();
-      renderer.render(scene, camera);
     }
+    updateHorizon(dt, outsideCamera, sun, weather);
+    townRobots.updateShadows(outsideCamera, cinema.quality.level);
+    cinema.render(scene, outsideCamera, sun, weather, dt);
   }
+  if (interior.isActive()) {
+    updateAudio(activeRobotView?.scene === 'interior' ? robotCamera : interior.camera, interior.controls.target);
+  } else updateAudio(outsideCamera, controls.target);
   if (!ready) {
     ready = true;
     window.__TOWN_READY__ = true;

@@ -1,3 +1,4 @@
+import { surface } from './surfaces.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -5,15 +6,15 @@ const std = (color, opts = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.05, ...opts });
 
 export const MAT = {
-  ground: std(0xc2cdd4, { roughness: 0.95 }),
-  slab: std(0xe7ebee, { roughness: 0.9 }),
-  asphalt: std(0x4e565f, { roughness: 0.95 }),
-  asphaltDark: std(0x454d55, { roughness: 0.95 }),
+  ground: std(0x94aabe, { roughness: 0.95 }),
+  slab: surface(0xc7c8c3, 'concrete'),
+  asphalt: surface(0x414957, 'asphalt'),
+  asphaltDark: surface(0x363e48, 'asphalt'),
   wallWhite: std(0xf4f7f9, { roughness: 0.65 }),
   wallGray: std(0xdde3e8, { roughness: 0.75 }),
   wallDark: std(0x9aa4ad, { roughness: 0.7 }),
   dark: std(0x394046, { roughness: 0.8 }),
-  grass: std(0x7cc06a, { roughness: 0.95 }),
+  grass: surface(0x86ae60, 'grass'),
   grassDark: std(0x61a852, { roughness: 0.95 }),
   leaf: std(0x57b156, { roughness: 0.9 }),
   leafDark: std(0x3e9a49, { roughness: 0.9 }),
@@ -24,7 +25,7 @@ export const MAT = {
   screen: std(0x86e4ee, { emissive: new THREE.Color(0x10bcd4), emissiveIntensity: 1.25, roughness: 0.3 }),
   orange: std(0xe08040, { roughness: 0.6 }),
   crate: std(0xc9a06a, { roughness: 0.85 }),
-  solar: std(0x2b5fd0, { roughness: 0.35, metalness: 0.4 }),
+  solar: std(0x244279, { roughness: 0.22, metalness: 0.54 }),
   glass: std(0xbfe8ef, { transparent: true, opacity: 0.3, roughness: 0.15, metalness: 0.1, depthWrite: false }),
 };
 

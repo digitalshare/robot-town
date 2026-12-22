@@ -10,6 +10,17 @@
     "serve:api": "node server/api.mjs",
     "serve:mcp": "node server/mcp.mjs",
     "verify:server": "node scripts/verify-server.mjs",
+    "verify:simulation": "node scripts/verify-simulation.mjs",
+    "verify:transport": "node scripts/verify-transport.mjs",
+    "verify:economy": "node scripts/verify-economy.mjs",
+    "verify:world": "node scripts/verify-world.mjs",
+    "verify:society": "node scripts/verify-society.mjs",
+    "verify:council": "node scripts/verify-council.mjs",
+    "verify:cinema": "node scripts/verify-cinema.mjs",
+    "verify:audio": "node scripts/verify-audio.mjs",
+    "verify:missions": "node scripts/verify-missions.mjs",
+    "verify:region": "node scripts/verify-region.mjs",
+    "verify:operations": "node scripts/verify-operations.mjs",
     "verify": "node scripts/verify.mjs",
     "verify:ai": "node scripts/verify-ai.mjs",
     "verify:features": "node scripts/verify-features.mjs",
@@ -17,6 +28,7 @@
     "verify:objects": "node scripts/verify-objects.mjs"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "three": "^0.170.0"
   },
   "devDependencies": {

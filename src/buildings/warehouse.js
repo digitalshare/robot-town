@@ -24,6 +24,7 @@ export function buildWarehouse() {
   const conv = conveyorBelt(12);
   conv.position.set(0, PAD_H, 6.2);
   g.add(conv);
+  const packages = [];
   for (const [cx, s] of [
     [-3, 0.8],
     [0.5, 0.9],
@@ -32,6 +33,12 @@ export function buildWarehouse() {
     const c = crate(s);
     c.position.set(cx, PAD_H + 0.88, 6.2);
     g.add(c);
+    packages.push(c);
   }
+  g.unload = progress => {
+    packages.forEach((parcel, i) => {
+      parcel.position.x = 5.4 - ((progress + i) % 3) * 3.6;
+    });
+  };
   return g;
 }

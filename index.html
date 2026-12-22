@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Robot Town — Sector A1</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -14,6 +15,172 @@
     <div class="hud-frame br"></div>
     <div id="sector-chip" class="hud-chip">SECTOR A1</div>
     <div id="map-chip" class="hud-chip">MAP : GLOBAL</div>
+    <details id="economy">
+      <summary>Economy <strong id="balance"></strong><span id="event-chip" hidden></span></summary>
+      <section aria-label="Town economy">
+        <div class="econ-power"><b>Grid reserve</b><strong id="grid-power"></strong></div>
+        <progress aria-label="Power stored"></progress>
+        <div class="econ-power"><span id="generation"></span><span id="recovery"></span></div>
+        <p id="supply-line"></p>
+        <p id="town-event" hidden></p>
+        <p id="away-report" hidden></p>
+        <p id="save-warning" data-error="true" role="alert" hidden></p>
+        <div class="sim-row economy-tabs">
+          <button data-view="market" aria-pressed="true">Market</button>
+          <button data-view="projects" aria-pressed="false">Build</button>
+          <button data-view="ledger" aria-pressed="false">Ledger</button>
+          <button data-view="crew" aria-pressed="false">Crew</button>
+          <button data-view="council" aria-pressed="false">Council</button>
+          <button data-view="world" aria-pressed="false">World</button>
+          <button data-view="missions" aria-pressed="false">Missions</button>
+          <button data-view="regions" aria-pressed="false">Regions</button>
+        </div>
+        <div id="regions" hidden>
+          <div class="econ-power"><b>West rail network</b><strong id="rail-total"></strong></div>
+          <select aria-label="Region" id="rail-site"></select>
+          <div class="sim-row"><button id="rail-locate">View site</button><button id="rail-home">Town center</button></div>
+          <div id="rail-locked">
+            <p>Chart this signal with the expedition drone to unlock development.</p>
+            <button id="rail-chart">Open missions</button>
+          </div>
+          <div id="rail-region" hidden>
+            <p id="rail-stage"></p>
+            <b id="rail-offer"></b>
+            <div id="rail-service">
+              <p id="rail-stock"></p>
+              <progress id="rail-progress" aria-label="Rail journey"></progress>
+              <div class="sim-row">
+                <button id="rail-send">Send train</button>
+                <button id="rail-follow" data-camera="Rail">Follow train</button>
+              </div>
+              <p id="rail-state"></p>
+              <button id="rail-auto" aria-pressed="false"></button>
+              <p>Repeats this trade when stock and cargo are available. Keeps 40 power in reserve.</p>
+            </div>
+            <div id="rail-development">
+              <p id="rail-cost"></p>
+              <button id="rail-build"></button>
+            </div>
+          </div>
+          <p id="rail-message" aria-live="polite"></p>
+        </div>
+        <div id="missions" hidden>
+          <div class="econ-power"><b>West range</b><strong></strong></div>
+          <div id="mission-target"></div>
+          <progress max="1" aria-label="Expedition flight"></progress>
+          <div class="sim-row">
+            <button data-camera="Expedition">Follow drone</button>
+            <button id="auto-missions" aria-pressed="false">Auto dispatch off</button>
+          </div>
+          <p id="mission-help"></p>
+          <div id="mission-sites"></div>
+          <p id="mission-message" aria-live="polite"></p>
+          <p id="mission-log"></p>
+        </div>
+        <div id="market">
+          <p>Prices in credits per lot. Quotes change with supply and demand.</p>
+        </div>
+        <div id="projects" hidden>
+          <label for="blueprint">Facility</label>
+          <select id="blueprint"></select>
+          <p id="project-details"></p>
+          <b id="project-cost"></b>
+          <p id="plot-help"></p>
+          <select id="project-site" aria-label="Construction plot"></select>
+          <button id="open-sector">Expand map · free</button>
+          <button id="build-project">Build on selected plot</button>
+        </div>
+        <ol id="ledger" hidden></ol>
+        <div id="council" hidden>
+          <div class="econ-power"><strong id="leader-name"></strong><span id="term-time"></span></div>
+          <p id="election-results"></p>
+          <button id="follow-leader">Follow leader</button>
+          <div class="council-block">
+            <div class="econ-power"><strong id="policy-name"></strong><span id="vote-time"></span></div>
+            <p id="policy-effect"></p>
+            <div id="policy-tally"></div>
+            <p id="event-time"></p>
+          </div>
+          <div class="council-block">
+            <b>District specialties</b>
+            <p>Select a district to center the map. Matching facilities earn these bonuses.</p>
+            <div id="district-list"></div>
+          </div>
+        </div>
+        <div id="crew" hidden>
+          <div class="econ-power"><strong>Grid survey</strong><span id="crew-counts"></span></div>
+          <progress id="survey-progress" max="4" aria-label="Survey progress"></progress>
+          <p id="survey-team"></p>
+          <button id="follow-survey">Follow survey team</button>
+          <p id="crew-last"></p>
+          <div class="crew-project">
+            <b id="crew-plan"></b>
+            <p id="crew-cost"></p>
+            <p>After a survey the crew can build once on the first free plot, opening a free sector if needed. Costs apply at construction.</p>
+            <button id="crew-permit"></button>
+            <p id="crew-wait"></p>
+          </div>
+        </div>
+        <div id="world" hidden>
+          <div class="econ-power"><strong id="town-level"></strong><span id="lifetime"></span></div>
+          <progress id="town-progress" max="25" aria-label="Town level progress"></progress>
+          <p id="next-level"></p>
+          <p>Power, recycling and assembly run for up to 8 hours away. Crew and transport resume when you return.</p>
+          <p id="save-state"></p>
+          <div class="sim-row">
+            <button id="download-town">Export town</button>
+            <button id="load-town">Import town</button>
+            <input type="file" id="town-file" accept=".json" hidden />
+          </div>
+        </div>
+        <p role="status"></p>
+        <footer>2 alloy + 6 power → 1 crate<br />Each delivery earns <span id="delivery-pay">5</span> cr and stocks 1 good.</footer>
+      </section>
+    </details>
+    <details id="simulation">
+      <summary aria-label="Simulation controls"><time></time><span></span></summary>
+      <div class="sim-settings">
+        <div class="sim-row"><label for="clock-hour">Time of day</label><button id="clock-toggle"></button></div>
+        <input id="clock-hour" type="range" min="0" max="1439" step="1" />
+        <div class="sim-row" role="group" aria-label="Weather">
+          <button data-weather="Clear">Clear</button>
+          <button data-weather="Rain">Rain</button>
+          <button data-weather="Fog">Fog</button>
+        </div>
+        <hr />
+        <div class="sim-row"><label for="quality">Graphics</label>
+          <select id="quality"><option>Auto</option><option>Eco</option><option>Balanced</option><option>High</option></select>
+        </div>
+        <div class="sim-row audio-row">
+          <button id="sound-toggle" aria-pressed="false" aria-keyshortcuts="M">Enable sound</button>
+          <span id="sound-status" role="status">Off · M</span>
+        </div>
+        <details id="audio-mix">
+          <summary>Volume controls</summary>
+          <label>Master<input data-volume="master" type="range" min="0" max="100" aria-label="Master volume" /><span></span></label>
+          <label>Town<input data-volume="town" type="range" min="0" max="100" aria-label="Town sounds" /><span></span></label>
+          <label>Weather<input data-volume="sky" type="range" min="0" max="100" aria-label="Weather volume" /><span></span></label>
+          <label>Music<input data-volume="music" type="range" min="0" max="100" aria-label="Music volume" /><span></span></label>
+        </details>
+        <p id="fleet-status"></p>
+        <div class="sim-row"><button data-camera="Tour">Play cinematic tour</button></div>
+        <div class="sim-row fleet-buttons" aria-label="Follow vehicle">
+          <button data-camera="Freight">Truck</button><button data-camera="Taxi">Taxi</button>
+          <button data-camera="Service">Service</button><button data-camera="Drone">Drone</button>
+        </div>
+        <hr />
+        <div class="sim-row"><button id="drop-ball">Drop ball</button><button id="clear-balls">Clear balls</button></div>
+        <p>Drop near a robot. Click a ball to kick it.</p>
+        <hr />
+        <strong id="line-state"></strong>
+        <p id="line-counts"></p>
+        <p id="line-radio"></p>
+        <div class="sim-row"><button id="line-fault">Breakdown drill</button><button id="watch-crew">Follow crew</button></div>
+      </div>
+    </details>
+    <button id="next-shot" hidden>Next shot →</button>
+    <button id="exit-fleet" aria-label="Return to map" hidden>Return to map</button>
+    <button id="stop-tracking" aria-label="Stop following robot" hidden>Back to map</button>
     <div id="tooltip" class="hud-chip tooltip"></div>
     <div id="walk-hint" class="hud-chip walk-hint" hidden>FIRST PERSON · WASD MOVE · Q/E OR ←/→ TURN · PGUP/PGDN LOOK · SHIFT RUN · F/ESC EXIT</div>
     <div id="robot-pov" class="robot-pov" hidden>
@@ -42,6 +209,6 @@
         <ol id="robot-pov-upcoming" class="robot-pov-plan__list robot-pov-plan__list--upcoming"></ol>
       </div>
     </aside>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/start.js"></script>
   </body>
 </html>

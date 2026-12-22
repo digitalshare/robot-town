@@ -1,12 +1,13 @@
+import { installCooling } from '../buildings/cooling.js';
 import * as THREE from 'three';
-import { BUILDINGS, CHARGING_PADS, computeTrees, inBlock } from '../data/layout.js';
+import { BUILDINGS, CHARGING_PADS, computeTrees } from '../data/layout.js';
 import { BUILDERS } from '../buildings/index.js';
 import { buildFromSpec, validateSpec } from '../buildings/spec.js';
 import { buildGround } from './ground.js';
 import { buildRoads } from './roads.js';
 import { disposeGroup } from './dispose.js';
 import { freeCells as computeFreeCells, occupiedRects } from './plots.js';
-import { tree } from '../helpers/site.js';
+import { plantForest } from './forest.js';
 import { chargingPad } from '../helpers/tech.js';
 import { outlineFor } from '../helpers/outline.js';
 
@@ -26,6 +27,7 @@ function applyGhost(group) {
 export function createTownManager({ buildingsGroup, townStore }) {
   const town = new THREE.Group();
   let base = null;
+  let updateWind;
   let review = null;
 
   town.add(buildingsGroup);
@@ -45,11 +47,7 @@ export function createTownManager({ buildingsGroup, townStore }) {
     base.add(buildGround(g));
     base.add(buildRoads(g));
     const rects = occupiedRects(placements());
-    for (const [x, z, s, v] of computeTrees(g, rects)) {
-      const t = tree(s, v);
-      t.position.set(x, inBlock(g, x, z) ? g.slabTop : 0, z);
-      base.add(t);
-    }
+    updateWind = plantForest(base, g, computeTrees(g, rects));
     for (const [x, z] of CHARGING_PADS) {
       const pad = chargingPad();
       pad.position.set(x, g.slabTop, z);
@@ -133,6 +131,7 @@ export function createTownManager({ buildingsGroup, townStore }) {
 
   rebuildBase();
   addBuiltins();
+  const updateCooling = installCooling(buildingsGroup);
   rebuildCustoms();
 
   townStore.subscribe((state, reason) => {
@@ -147,6 +146,8 @@ export function createTownManager({ buildingsGroup, townStore }) {
 
   return {
     town,
+    updateCooling,
+    updateWind: dt => updateWind(dt),
     buildingsGroup,
     getGrid: grid,
     freeCells,

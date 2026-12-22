@@ -3,7 +3,7 @@ import { MAT } from '../materials/palette.js';
 import { ACCENTS, typeForRobot, MIN_ROBOT_SCALE, MAX_ROBOT_SCALE } from '../interior/robotTypes.js';
 import { robotLimits } from '../interior/spaceSpec.js';
 
-export function createRobotPanel({ townStore, interiorView, onFirstPerson, onChat, onClose, host = document.body } = {}) {
+export function createRobotPanel({ operations, townStore, interiorView, onFirstPerson, onChat, onClose, host = document.body } = {}) {
   let current = null;
   let draft = null;
   let pendingRemove = false;
@@ -86,11 +86,52 @@ export function createRobotPanel({ townStore, interiorView, onFirstPerson, onCha
   const firstPerson = el('button', { id: 'robot-first-person', className: 'btn', text: 'FIRST PERSON' });
   const remove = el('button', { id: 'robot-remove', className: 'btn', text: 'DELETE' });
 
+  const duty = el('div', { className: 'robot-duty' });
+  const request = el('button', { className: 'btn', text: 'ASK AI FOR NEXT JOB', id: 'robot-goal' });
+  const result = el('p', { role: 'status', className: 'robot-goal-status' });
+  let pending;
+  function refreshDuty() {
+    if (!current) return;
+    const p = operations?.status(current.entry.id);
+    request.hidden = duty.hidden = !p;
+    if (!p) return;
+    const hours = [p.shift * 8, (p.shift + 1) * 8].map(h => String(h).padStart(2, '0') + ':00');
+    const summary = [
+      (p.leader ? 'Town leader · ' : '') + p.trait + ' ' + p.role + ' · ' + hours.join('–'),
+      p.action + ' · ' + p.jobs + ' jobs done',
+      'Battery ' + p.energy + '%   /   Wear ' + p.wear + '%',
+      p.goal.title + ' · ' + p.goal.progress + '/3 · ' + p.goal.achievements + ' goals met',
+      ...(p.partner ? ['Partner · ' + p.partner] : []),
+      ...p.memory.slice(0, 2),
+    ].join('\n');
+    if (duty.textContent !== summary) duty.textContent = summary;
+  }
+  request.onclick = async () => {
+    const controller = new AbortController();
+    pending = controller;
+    request.disabled = true;
+    result.textContent = 'Consulting agent and private memory…';
+    try {
+      await operations.requestGoal(current.entry.id, controller.signal);
+      if (!controller.signal.aborted) result.textContent = 'Job preference sent to dispatch.';
+    } catch (err) {
+      if (!controller.signal.aborted) result.textContent = 'AI unavailable or invalid response. Local dispatch continues.';
+    } finally {
+      if (pending === controller) request.disabled = false;
+    }
+  };
+  function resetRequest() {
+    pending?.abort();
+    pending = null;
+    result.textContent = '';
+    request.disabled = false;
+  }
+
   const panel = el(
     'aside',
     { id: 'robot-panel', role: 'dialog', 'aria-label': 'ROBOT INSPECTOR', hidden: true },
     el('div', { className: 'robot-panel__head' }, name, typeBadge, close),
-    hint,
+    hint, duty, request, result,
     el(
       'div',
       { className: 'robot-panel__body' },
@@ -245,6 +286,7 @@ export function createRobotPanel({ townStore, interiorView, onFirstPerson, onCha
   }
 
   function hide() {
+    resetRequest();
     current = null;
     draft = null;
     pendingRemove = false;
@@ -253,8 +295,11 @@ export function createRobotPanel({ townStore, interiorView, onFirstPerson, onCha
 
   return {
     el: panel,
+    refreshDuty,
     show(target) {
+      resetRequest();
       current = target;
+      refreshDuty();
       render();
       panel.hidden = false;
     },

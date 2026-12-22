@@ -1,3 +1,9 @@
+import { regionState } from './region.js';
+import { missionState } from './missions.js';
+import { worldState } from './world.js';
+import { createEconomy, economyState } from './economy.js';
+import { facilities } from '../buildings/facilities.js';
+import { findCell } from './plots.js';
 import { BUILDINGS, MAX_EXPANSIONS, PLOT, gridForExpansion } from '../data/layout.js';
 import { validateSpec } from '../buildings/spec.js';
 import {
@@ -29,6 +35,10 @@ function emptyState() {
   return {
     version: VERSION,
     expansions: 0,
+    economy: economyState(),
+    world: worldState(),
+    missions: missionState(),
+    region: regionState(),
     library: [],
     placements: [],
     spaces: [],
@@ -70,6 +80,7 @@ function normalizePlacement(raw, libraryIds) {
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : newId('pl'),
     libraryId: raw.libraryId,
+    ...(Object.hasOwn(facilities, raw.facility) ? { facility: raw.facility } : {}),
     name: String(raw.name ?? '').slice(0, 60),
     x,
     z,
@@ -181,10 +192,11 @@ function robotFields(value, taken) {
 }
 
 function rosterRobots(buildingId, count, room, origin, createdAt, taken) {
-  return sampleRobotHomes(count, room).map((pos) => ({
+  const specialty = ['warehouse', 'manufacturing', 'recycling'].includes(buildingId) ? 'hauler' : 'sentinel';
+  return sampleRobotHomes(count, room).map((pos, i) => ({
     id: newId('rb'),
     buildingId,
-    ...robotFields(validateRobot({ type: 'unit', pos, rot: robotFacing(pos) }, room).value, taken),
+    ...robotFields(validateRobot({ type: origin === 'default' && i % 3 === 1 ? specialty : 'unit', pos, rot: robotFacing(pos) }, room).value, taken),
     origin,
     createdAt,
   }));
@@ -276,10 +288,15 @@ function normalizeState(raw) {
   const seededRobots = idList(raw.seededRobots);
   const adopted = idList(raw.adopted);
   migrateSpaces(spaces, objects, adopted);
+  const missions = missionState(raw.missions);
   return {
     version: VERSION,
     expansions,
     ...town,
+    economy: economyState(raw.economy),
+    world: worldState(raw.world),
+    missions,
+    region: regionState(raw.region, missions),
     spaces,
     objects,
     robots,
@@ -290,13 +307,17 @@ function normalizeState(raw) {
 }
 
 export function createTownStore(storage = globalThis.localStorage) {
+  let lastWrite, conflict = false;
   let state = load();
+  const economy = createEconomy(() => state, persist);
   const listeners = new Set();
   let warned = false;
+  let capture, replacing = false, saved = false;
 
   function load() {
     try {
       const raw = storage?.getItem(KEY);
+      lastWrite = raw;
       if (!raw) return emptyState();
       return normalizeState(JSON.parse(raw));
     } catch {
@@ -305,9 +326,21 @@ export function createTownStore(storage = globalThis.localStorage) {
   }
 
   function persist() {
+    if (replacing) return;
+    if (capture) state.world = capture();
     try {
-      storage?.setItem(KEY, JSON.stringify(state));
+      // A hidden tab must not overwrite progress made in a newer tab.
+      conflict = storage?.getItem(KEY) !== lastWrite;
+      if (conflict) {
+        saved = false;
+        return;
+      }
+      const text = JSON.stringify(state);
+      storage?.setItem(KEY, text);
+      lastWrite = text;
+      saved = Boolean(storage);
     } catch {
+      saved = false;
       if (!warned) {
         warned = true;
         console.warn('robot-town: could not persist town state (storage unavailable)');
@@ -344,6 +377,36 @@ export function createTownStore(storage = globalThis.localStorage) {
   }
 
   return {
+    economy,
+    save: persist,
+    get saved() { return saved; },
+    get conflict() { return conflict; },
+    onSave(callback) { capture = callback; },
+    exportTown() {
+      persist();
+      return JSON.stringify({ format: 'robot-town-save', town: state });
+    },
+    prepareImport(text) {
+      const { format, town } = JSON.parse(text);
+      const lists = ['placements', 'library', 'robots', 'objects', 'spaces'];
+      if (format !== 'robot-town-save' || town?.version !== VERSION ||
+          !Number.isFinite(town.economy?.credits) || !Number.isFinite(town.world?.savedAt) ||
+          !Array.isArray(town.world.crew) || lists.some(key => !Array.isArray(town[key]))) {
+        throw new Error('Invalid town file');
+      }
+      const next = normalizeState(town);
+      // A transferred save cannot grant spending authority on this device.
+      next.missions.auto = false;
+      for (const route of next.region) route.auto = false;
+      next.world.society.permit = null;
+      next.world.society.ready = false;
+      if (lists.some(key => next[key].length !== town[key].length)) throw new Error('Invalid town data');
+      return () => {
+        if (!storage) throw new Error('Storage unavailable');
+        storage.setItem(KEY, JSON.stringify(next));
+        replacing = true; // Ignore pagehide while reloading the imported town.
+      };
+    },
     getState() {
       return state;
     },
@@ -571,7 +634,13 @@ export function createTownStore(storage = globalThis.localStorage) {
       commit('expand');
       return state.expansions;
     },
-    addBuilding({ name, description, spec, x, z }) {
+    buildFacility(key, x, z) {
+      if (!Object.hasOwn(facilities, key)) return { ok: false, errors: ['Unknown blueprint'] };
+      const project = facilities[key];
+      const spec = { ...project, footprint: [18, 15] };
+      return this.addBuilding({ ...project, spec, x, z, facility: key });
+    },
+    addBuilding({ name, description, spec, x, z, facility }) {
       const check = validateSpec(spec, PLOT);
       if (!check.ok) return { ok: false, errors: check.errors };
       if (!Number.isFinite(x) || !Number.isFinite(z)) return { ok: false, errors: ['SITE COORDINATES ARE NOT NUMBERS'] };
@@ -579,6 +648,13 @@ export function createTownStore(storage = globalThis.localStorage) {
         return { ok: false, errors: ['SITE IS OUTSIDE THE MAPPED AREA'] };
       }
 
+      if (facility) {
+        if (!Object.hasOwn(facilities, facility) || !findCell(gridForExpansion(state.expansions), state.placements, x, z)) {
+          return { ok: false, errors: ['Select an empty plot'] };
+        }
+        const error = economy.purchase(facilities[facility]);
+        if (error) return { ok: false, errors: [error] };
+      }
       const libraryId = newId('b');
       const placementId = newId('pl');
       state.library.push({
@@ -590,6 +666,7 @@ export function createTownStore(storage = globalThis.localStorage) {
       });
       state.placements.push({
         id: placementId,
+        ...(facility ? { facility } : {}),
         libraryId,
         name: check.value.name,
         x,
