@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { MAT, box, rbox } from '../materials/palette.js';
+import { MAT, box, rbox, cyl } from '../materials/palette.js';
 import { grassPad, PAD_H, plinth } from '../helpers/site.js';
-import { pipeRun, smokestack, robotArm, crate } from '../helpers/industrial.js';
+import { pipeRun, smokestack, robotArm, crate, conveyorBelt } from '../helpers/industrial.js';
 
 export function buildManufacturing() {
   const g = new THREE.Group();
@@ -38,11 +38,23 @@ export function buildManufacturing() {
   const arm = robotArm();
   arm.position.set(-6, PAD_H, 4.6);
   g.add(arm);
-  const c1 = crate(0.9);
-  c1.position.set(6.6, PAD_H, 4.6);
-  g.add(c1);
-  const c2 = crate(0.7);
-  c2.position.set(7.5, PAD_H, 3.8);
-  g.add(c2);
+  const belt = conveyorBelt(8);
+  belt.position.set(0, PAD_H, 5.75);
+  g.add(belt);
+  const parcel = crate(0.72);
+  parcel.position.set(0, PAD_H + 0.88, 5.75);
+  parcel.add(box(0.18, 1.04, 1.04, MAT.orange));
+  const alarm = cyl(0.28, 0.28, 0.48, MAT.orange, 12, -6, PAD_H + 5.7, 2.5);
+  g.add(parcel, alarm);
+  for (const x of [-6, -3, 0, 3, 6]) {
+    g.add(box(2.3, 0.9, 0.12, MAT.dark, x, PAD_H + 2.3, -6.03));
+    g.add(box(2, 0.42, 0.15, MAT.cyanSoft, x, PAD_H + 2.3, -6.04));
+  }
+  g.runLine = (progress, fault, time) => {
+    arm.rotation.y = -0.8 + Math.sin(progress * Math.PI * 2) * 0.78;
+    parcel.position.x = 3.6 - progress * 7.2;
+    alarm.visible = fault;
+    alarm.material = Math.sin(time * 6) > 0 ? MAT.screen : MAT.orange;
+  };
   return g;
 }

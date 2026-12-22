@@ -1,0 +1,134 @@
+import { sites } from './missions.js';
+
+export const lines = [
+  { name: sites[0].name, z: -26, x: -78, industry: 'Smelter', cost: { goods: 1 }, cargo: { alloy: 6 } },
+  { name: sites[1].name, z: 10, x: -91, industry: 'Fabricator', cost: { alloy: 4 }, cargo: { goods: 2 } },
+  { name: sites[2].name, z: 25, x: -74, industry: 'Exchange', cost: { goods: 1 }, cargo: { credits: 32 } },
+];
+export const stages = [
+  { name: 'Survey site', homes: 0 },
+  { name: 'Outpost', homes: 1, seconds: 75, trips: 0, cost: { credits: 45, alloy: 4 } },
+  { name: 'Settlement', homes: 3, seconds: 55, trips: 1, cost: { credits: 65, alloy: 6, goods: 1 } },
+  { name: 'Trade hub', homes: 5, seconds: 35, trips: 3, cost: { credits: 90, alloy: 8, goods: 2 } },
+];
+export const legTime = 9;
+export const tripTime = 2 * legTime + 2;
+export const freightPower = 4;
+export const autoReserve = 40;
+export function describe(items) {
+  return Object.entries(items).map(([key, n]) =>
+    n + ' ' + (key === 'credits' ? 'cr' : key === 'goods' && n === 1 ? 'good' : key)).join(' · ');
+}
+
+export function regionState(raw, missions) {
+  return lines.map((_, index) => {
+    const r = raw?.[index];
+    if (!missions?.regions?.[index]?.mapped || !Number.isInteger(r?.level) || r.level < 1 || r.level >= stages.length) {
+      return { level: 0, trips: 0, stock: 0, progress: 0, auto: false, elapsed: null };
+    }
+    const whole = (v, max) => Number.isInteger(v) ? Math.max(0, Math.min(v, max)) : 0;
+    return {
+      level: r.level, trips: whole(r.trips, 1e8), stock: whole(r.stock, r.level),
+      progress: Number.isFinite(r.progress) && r.progress >= 0 && r.progress < 1 ? r.progress : 0,
+      auto: r.auto === true, elapsed: Number.isFinite(r.elapsed) && r.elapsed >= 0 && r.elapsed < tripTime ? r.elapsed : null,
+    };
+  });
+}
+
+export function trainPhase(r) {
+  if (r.elapsed === null) return 'At depot';
+  if (r.elapsed < legTime) return 'Outbound';
+  return r.elapsed < tripTime - legTime ? 'Exchanging cargo' : 'Returning';
+}
+
+export function createRegion(store) {
+  const get = () => store.getState().region;
+  const balance = store.economy.balance;
+  function save(message) {
+    if (message) store.economy.record(message);
+    store.save();
+  }
+  function check(i, action, automatic = false) {
+    const r = get()[i];
+    if (!Number.isInteger(i) || !r || !store.getState().missions.regions[i].mapped) return 'Chart this site in Missions first.';
+    if (store.conflict) return 'Another tab has a newer save.';
+    let cost;
+    if (action === 'build') {
+      const next = stages[r.level + 1];
+      if (!next) return 'Fully developed';
+      if (r.trips < next.trips) return 'Complete ' + next.trips + (next.trips === 1 ? ' round trip' : ' round trips') + ' to upgrade.';
+      cost = next.cost;
+    } else {
+      if (!r.level) return 'Build an outpost first.';
+      if (r.elapsed !== null) return 'Train in transit';
+      if (!r.stock) return 'Waiting for local stock';
+      cost = { ...lines[i].cost, power: freightPower + (automatic ? autoReserve : 0) };
+    }
+    for (const [key, n] of Object.entries(cost)) {
+      if (balance()[key] < n) return 'Needs ' + describe({ [key]: n });
+    }
+    return null;
+  }
+
+  function pay(items) {
+    for (const [key, n] of Object.entries(items)) balance()[key] -= n;
+  }
+  function build(i, expectedLevel) {
+    const error = check(i, 'build');
+    if (error) return error;
+    const r = get()[i];
+    if (r.level !== expectedLevel) return 'Development plan changed';
+    const stage = stages[r.level + 1];
+    pay(stage.cost);
+    r.level++;
+    r.stock++;
+    save(lines[i].name + ' · ' + stage.name + ' −' + describe(stage.cost));
+    return null;
+  }
+  function send(i, automatic = false) {
+    const error = check(i, 'send', automatic);
+    if (error) return error;
+    const r = get()[i], line = lines[i];
+    const cost = { ...line.cost, power: freightPower };
+    pay(cost);
+    r.stock--;
+    r.elapsed = 0;
+    save(line.name + ' · Sent ' + describe(cost));
+    return null;
+  }
+  function toggle(i) {
+    const r = get()[i];
+    if (!r?.level) return;
+    r.auto = !r.auto;
+    save();
+  }
+  let nextCheck = 0;
+  function tick(dt) {
+    nextCheck -= dt;
+    const dispatch = nextCheck <= 0;
+    if (dispatch) nextCheck = 1;
+    const routes = get();
+    for (let i = 0; i < routes.length; i++) {
+      const r = routes[i];
+      if (!r.level) continue;
+      if (r.stock < r.level) {
+        const progress = r.progress + dt / stages[r.level].seconds;
+        const produced = Math.floor(progress + 1e-9);
+        r.stock = Math.min(r.level, r.stock + produced);
+        r.progress = r.stock === r.level ? 0 : Math.max(0, progress - produced);
+      }
+      if (r.elapsed === null) {
+        if (dispatch && r.auto) send(i, true);
+        continue;
+      }
+      r.elapsed += dt;
+      if (r.elapsed < tripTime - 1e-8) continue;
+      // A single save commits the return cargo and clears the paid journey.
+      r.elapsed = null;
+      r.trips++;
+      for (const [key, n] of Object.entries(lines[i].cargo)) balance()[key] += n;
+      save(lines[i].name + ' · Received ' + describe(lines[i].cargo));
+    }
+  }
+  return { get, check, build, send, toggle, tick };
+}

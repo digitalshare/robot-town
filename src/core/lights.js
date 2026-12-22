@@ -6,15 +6,16 @@ export function setupEnvironment(scene, renderer) {
   scene.fog = new THREE.Fog(0xe6eef2, 170, 300);
 
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.96;
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.35;
+  scene.environmentIntensity = 0.26;
 
-  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x9db78a, 0.75));
+  const sky = new THREE.HemisphereLight(0xc4dfff, 0xb4a18b, 0.68);
+  scene.add(sky);
 
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-  sun.position.set(60, 95, 40);
+  const sun = new THREE.DirectionalLight(0xffe6bd, 2.65);
+  sun.position.set(-65, 72, 38);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -85;
@@ -27,7 +28,7 @@ export function setupEnvironment(scene, renderer) {
   sun.shadow.normalBias = 0.02;
   scene.add(sun);
   scene.add(sun.target);
-  return { sun };
+  return { sun, sky };
 }
 
 export function frameSun(sun, bounds) {
@@ -35,7 +36,7 @@ export function frameSun(sun, bounds) {
   const half = Math.max(85, span / 2 + 34);
   const shadow = sun.shadow;
 
-  sun.position.set(bounds.cx + 60, 95, bounds.cz + 40);
+  sun.position.set(bounds.cx - 65, 72, bounds.cz + 38);
   sun.target.position.set(bounds.cx, 0, bounds.cz);
   sun.target.updateMatrixWorld();
 

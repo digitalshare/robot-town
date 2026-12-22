@@ -10,28 +10,7 @@ export function grassPad(w, d, h = PAD_H) {
   return g;
 }
 
-export function tree(s = 1, variant = 0) {
-  const g = new THREE.Group();
-  g.add(cyl(0.12 * s, 0.18 * s, 0.9 * s, MAT.trunk, 6, 0, 0.45 * s, 0));
-  if (variant === 0) {
-    const c1 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95 * s, 0), MAT.leaf);
-    c1.position.y = 1.4 * s;
-    c1.castShadow = true;
-    const c2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6 * s, 0), MAT.leafDark);
-    c2.position.set(0.15 * s, 2.0 * s, 0.1 * s);
-    c2.castShadow = true;
-    g.add(c1, c2);
-  } else {
-    const k1 = new THREE.Mesh(new THREE.ConeGeometry(0.85 * s, 1.4 * s, 7), MAT.leafDark);
-    k1.position.y = 1.4 * s;
-    k1.castShadow = true;
-    const k2 = new THREE.Mesh(new THREE.ConeGeometry(0.6 * s, 1.1 * s, 7), MAT.leaf);
-    k2.position.y = 2.1 * s;
-    k2.castShadow = true;
-    g.add(k1, k2);
-  }
-  return g;
-}
+export { tree } from '../town/forest.js';
 
 export function hedgeRow(len, x = 0, z = 0, rotY = 0) {
   const h = box(len, 0.6, 0.6, MAT.grassDark, x, PAD_H + 0.3, z);

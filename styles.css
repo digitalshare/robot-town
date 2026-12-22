@@ -1056,3 +1056,247 @@ select.object-field__input optgroup {
 .walk-hint[hidden] {
   display: none;
 }
+
+#simulation {
+  position: fixed;
+  z-index: 12;
+  bottom: 20px;
+  left: 20px;
+  color: #f2fdff;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#simulation > summary, .sim-settings {
+  border: 1px solid rgba(120, 220, 230, 0.4);
+  background: rgba(8, 22, 32, 0.93);
+  backdrop-filter: blur(10px);
+}
+#simulation > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 24px;
+  cursor: pointer;
+  padding: 8px 14px;
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+#simulation > summary span { color: #86efff; }
+#simulation > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+  transform: translateY(2px) rotate(45deg);
+}
+#simulation[open] > summary::after { transform: translateY(-2px) rotate(225deg); }
+.sim-settings {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  width: min(280px, calc(100vw - 40px));
+  max-height: calc(100dvh - 94px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: 15px;
+  box-shadow: 0 8px 28px #00122233;
+}
+.sim-row { display: flex; align-items: center; gap: 6px; }
+.sim-row label { flex: 2; }
+.sim-row button {
+  flex: 1;
+  background: #203743;
+  border: 1px solid #395563;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 8px;
+}
+.sim-row button:hover { border-color: #91eff7; }
+.sim-row button[aria-pressed="true"] { color: #08202b; background: #87edfc; }
+.sim-settings input { width: 100%; margin: 14px 0; accent-color: #87edfc; }
+.sim-settings hr { border: 0; border-top: 1px solid #37505e; margin: 14px 0; }
+.sim-settings p { color: #b9d3dc; font-weight: 400; font-size: 12px; margin-top: 9px; }
+@media (max-width: 390px) {
+  #simulation { left: 10px; }
+  #map-chip { right: 10px; font-size: 10px; padding: 10px; }
+}
+
+.robot-duty, .robot-goal-status {
+  color: #bdeaf1;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+.robot-duty {
+  background: #81edf90d;
+  border-left: 2px solid #7ce8ee;
+  padding: 7px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.robot-goal-status:empty { display: none; }
+#line-state { color: #87edfc; }
+#line-radio { min-height: 2.8em; }
+#line-fault:disabled { opacity: 0.55; cursor: default; }
+#stop-tracking, #exit-fleet {
+  position: fixed;
+  z-index: 21;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0b1b25ef;
+  border: 1px solid #70dce1;
+  border-radius: 24px;
+  padding: 9px 16px;
+  color: #b5faff;
+  cursor: pointer;
+  font: 600 12px system-ui;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  #stop-tracking, #exit-fleet { top: 62px; }
+}
+
+#quality {
+  padding: 7px 10px;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background: #203743;
+  border: 1px solid #395563;
+}
+.sim-settings .fleet-buttons { margin-top: 9px; gap: 4px; }
+.fleet-buttons button { font-size: 12px; padding: 8px 4px; }
+#fleet-status { font-variant-numeric: tabular-nums; }
+
+#economy {
+  position: fixed;
+  top: 62px;
+  left: 20px;
+  z-index: 14;
+  font: 500 13px/1.45 'Segoe UI', system-ui, sans-serif;
+  color: #edfaff;
+  font-variant-numeric: tabular-nums;
+}
+#economy summary, #economy section {
+  background: rgba(8, 22, 32, 0.96);
+  border: 1px solid #416676;
+  backdrop-filter: blur(12px);
+}
+#economy summary {
+  width: fit-content;
+  padding: 8px 14px;
+  cursor: pointer;
+  border-radius: 22px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+#economy strong, #project-cost, #economy [role=status] { color: #89f0db; }
+#balance { margin-left: 7px; }
+#economy section {
+  width: min(340px, calc(100vw - 40px));
+  max-height: calc(100dvh - 176px);
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 7px;
+  box-shadow: 0 10px 32px #00152242;
+}
+#economy [hidden], #economy [role=status]:empty { display: none; }
+.econ-power { display: flex; justify-content: space-between; gap: 6px; }
+#economy progress { width: 100%; height: 8px; accent-color: #73e7d2; }
+#economy p, #economy footer, .econ-power span, .market-row small {
+  color: #adc7d3;
+  font-size: 12px;
+}
+#economy p { margin: 10px 0; }
+#economy footer { border-top: 1px solid #345260; padding-top: 10px; margin-top: 12px; }
+#economy button, #economy select {
+  border: 1px solid #3a6071;
+  border-radius: 8px;
+  background: #203743;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 8px;
+}
+#economy button:hover { border-color: #91eff7; }
+#economy button[aria-pressed=true], #projects button { background: #89e5f4; color: #08202b; font-weight: 700; }
+.market-row { display: grid; grid-template-columns: 1fr 72px 72px; align-items: center; gap: 7px; padding: 7px 0; }
+.market-row strong { margin-left: 6px; }
+.market-row small { display: block; }
+#projects label, #projects select, #projects button { display: block; width: 100%; margin-top: 10px; }
+#ledger { list-style: none; }
+#ledger li { padding: 10px 0; border-bottom: 1px solid #274351; }
+#economy [data-error=true] { color: #ffbf92; }
+#world { padding-top: 14px; }
+#economy #away-report { color: #a5f6e2; border-left: 2px solid #69deca; padding-left: 9px; }
+#economy [data-view] { padding-inline: 4px; }
+#crew { padding-top: 14px; }
+#crew button { width: 100%; }
+#crew button:disabled { opacity: .55; cursor: default; }
+.crew-project { border-top: 1px solid #345260; padding-top: 12px; }
+#crew #crew-cost { color: #89f0db; margin: 4px 0; }
+#economy .sim-row { flex-wrap: wrap; }
+#economy .economy-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#economy #town-event { color: #ffdb96; padding: 8px 10px; background: #ffbf4212; border-radius: 8px; }
+#council { padding-top: 14px; }
+#council button { width: 100%; }
+#council button:disabled { opacity: .65; cursor: default; }
+.council-block { margin-top: 12px; padding-top: 12px; border-top: 1px solid #345260; }
+#policy-tally > div { display: grid; grid-template-columns: 108px 1fr 25px; gap: 8px; align-items: center; margin: 5px 0; }
+#policy-tally b { text-align: right; }
+#district-list button { display: grid; text-align: left; gap: 3px; margin: 5px 0; }
+#district-list small { color: #bfdae6; }
+#economy summary { max-width: calc(100vw - 40px); }
+#event-chip { display: block; color: #ffdb96; margin-top: 4px; font-size: 10px; }
+#next-shot {
+  position: fixed;
+  z-index: 21;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0b1b25ef;
+  border: 1px solid #70dce1;
+  color: #b5faff;
+  font: 600 12px system-ui;
+  padding: 9px 18px;
+  border-radius: 24px;
+  cursor: pointer;
+}
+.touring .hud-chip { visibility: hidden; }
+.touring #exit-fleet { top: 20px; }
+.audio-row { margin: 12px 0 6px; }
+#sound-status { padding: 0 6px; color: #b9d3dc; font-size: 12px; }
+#audio-mix summary { color: #87edfc; cursor: pointer; padding: 6px 0; }
+#audio-mix label { display: grid; grid-template-columns: 59px 1fr 36px; gap: 6px; align-items: center; font-size: 12px; }
+#audio-mix span { text-align: right; color: #b9d3dc; }
+#audio-mix input { margin: 7px 0; min-width: 0; }
+#missions { padding-top: 12px; }
+#missions progress { margin: 8px 0; }
+#missions button:disabled { cursor: default; opacity: .55; }
+.mission-card { border-top: 1px solid #345260; padding: 8px 0; }
+.mission-card[data-active=true] { background: #82e6ef10; }
+#missions .mission-location { color: #96eaf4; text-align: left; background: transparent; border: 0; }
+#missions small { display: block; margin: 5px 8px; color: #bed4df; font-size: 12px; }
+#missions .mission-card > button { width: 100%; }
+#missions #mission-message { color: #89f0db; }
+#missions #mission-message:empty { display: none; }
+#mission-target:not(:empty) { margin-top: 6px; color: #9eeaf7; }
+.mission-card[data-active=true] { box-shadow: inset 2px 0 #89f0db; }
+#economy section:has(#missions:not([hidden])) footer { display: none; }
+#economy [data-view] { grid-column: span 2; }
+#economy [data-view=missions], #economy [data-view=regions] { grid-column: span 3; }
+#regions { padding-top: 12px; }
+#rail-site { width: 100%; margin: 10px 0; }
+#rail-auto, #rail-chart, #rail-build { width: 100%; }
+#regions button:disabled { opacity: .55; cursor: default; }
+#rail-development { margin-top: 12px; border-top: 1px solid #345260; }
+#rail-offer, #regions #rail-message { color: #89f0db; }
+#rail-message:empty, #economy section:has(#regions:not([hidden])) footer { display: none; }
+#rail-progress { margin-bottom: 10px; }

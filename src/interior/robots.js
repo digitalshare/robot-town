@@ -1,3 +1,4 @@
+import { animateRobot } from './robotRig.js';
 import * as THREE from 'three';
 import { createAvoidance } from '../helpers/avoidance.js';
 import { clampRobotScale, robotMeshFor } from './robotTypes.js';
@@ -54,7 +55,7 @@ export function createRobots({ group, room, obstacles = [], entities = [] }) {
       home,
     });
     node.position.set(agent.x, 0, agent.z);
-    bots.push({ node, agent, t: rnd() * 4, phase: rnd() * Math.PI * 2 });
+    bots.push({ node, agent });
   }
 
   return {
@@ -67,7 +68,6 @@ export function createRobots({ group, room, obstacles = [], entities = [] }) {
       world.step(step, { waitRange: WAIT_RANGE });
       for (const b of bots) {
         const { node, agent } = b;
-        b.t += step;
         node.position.x = agent.x;
         node.position.z = agent.z;
         if (agent.moving && Math.hypot(agent.vx, agent.vz) > HEADING_DEADBAND) {
@@ -76,9 +76,7 @@ export function createRobots({ group, room, obstacles = [], entities = [] }) {
           delta = Math.atan2(Math.sin(delta), Math.cos(delta));
           node.rotation.y += delta * (1 - Math.exp(-HEADING_RESPONSE * step));
         }
-        node.position.y = agent.moving
-          ? Math.abs(Math.sin(b.t * 6 + b.phase)) * 0.05
-          : Math.abs(Math.sin(b.t * 2 + b.phase)) * 0.02;
+        animateRobot(node, step, agent);
       }
     },
     positions() {

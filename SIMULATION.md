@@ -1,0 +1,160 @@
+# Robot Town simulation
+
+Run `npm ci` and `npm run dev` from the repository root. The browser needs WebGL 2 and WebAssembly. A full town day takes 12 minutes at normal frame rates. Pausing the clock holds the lighting and shift schedule while robots continue to move.
+
+## Listen to the town
+
+Open the clock in the lower left and choose **Enable sound**, or press **M** to toggle audio. Each page load starts silent. **Volume controls** remembers Master, Town, Weather and Music levels in this browser. These settings stay separate from town exports. Hiding the tab suspends playback.
+
+- **Town** follows the camera. Zoom in over a route for footfalls and treads, or follow a vehicle to hear its motor change with speed. Nearby machinery pulses during production. Faults, repairs and deliveries have distinct cues. The mix prioritizes the two nearest simultaneous robot contacts and three closest road vehicles.
+- **Weather** layers gusts and rainfall. Enter a building to hear rain on the roof and leave outdoor traffic behind.
+- **Music** combines sustained chords and short melodic notes. Night lowers the register and slows the pulse. Rain softens the melody.
+
+The browser synthesizes these sounds with Web Audio. They need no downloaded samples, microphone access or AI credentials. For a quick stereo check, select **Rain**, enable sound and choose **Play cinematic tour**. Press **M** during the tour to mute or resume.
+
+## Explore the west range
+
+Open **Economy → Missions** and choose **Chart sector** beside one of the three signals. The expedition drone has its own landing pad west of town. It can fly while the cargo drone continues deliveries. Select a signal or site name to center the map. **Follow drone** switches to the chase camera. Press Escape to return to the map.
+
+Each 25-second flight spends power at launch, works at the site for five seconds and pays out on return. Check the ledger for rewards. Mapping costs 6 power and earns 12 credits. A distress signal unlocks a rescue costing 12 power. The drone brings back one robot and earns 30 credits. Select **Welcome to housing** to add that robot to the roster. If housing is full, the recruit waits until a place opens.
+
+| Site | Stranded robot | Supplies per collection |
+| --- | --- | --- |
+| Copper Ridge | Sentinel | 8 alloy |
+| Relay Basin | None | 2 alloy and 3 goods |
+| Glass Flats | Service unit | 5 alloy and 1 good |
+
+After mapping and any required rescue, each collection costs 9 power. The site replenishes over 120 seconds of active play. **Auto dispatch** starts off. When enabled it chooses affordable rescues, then unexplored signals, then supplies, leaving at least 40 power after launch. Turning it off lets the current flight finish. Flights and replenishment pause while away. Saves retain discoveries, progress, cooldowns and recruitment. Imports resume active flights with automatic dispatch disabled.
+
+## Develop the west range
+
+Once a charting flight returns, open **Economy → Regions**, choose the site and select **Build outpost**. Each site has its own railway, stock and upgrade history. Use **View site** to see the district on the map or **Follow train** for a moving view. Escape leaves the train camera. **Town center** returns the map to town. Local robots animate the district and stay separate from the town workforce.
+
+| Stage | Completed trips required | Construction cost | Stock capacity | Time per lot |
+| --- | ---: | --- | ---: | ---: |
+| Outpost | 0 | 45 credits and 4 alloy | 1 | 75 s |
+| Settlement | 1 | 65 credits, 6 alloy and 1 good | 2 | 55 s |
+| Trade hub | 3 | 90 credits, 8 alloy and 2 goods | 3 | 35 s |
+
+Each construction adds one lot. **Send train** spends one local lot, 4 power and the outbound cargo immediately. The train brings the return cargo to town after a 20-second round trip. The ledger records both transactions.
+
+| Site | Send | Receive |
+| --- | --- | --- |
+| Copper Ridge | 1 good | 6 alloy |
+| Relay Basin | 4 alloy | 2 goods |
+| Glass Flats | 1 good | 32 credits |
+
+**Enable recurring trade** allows that route to dispatch when stock and cargo are available and at least 40 power will remain. Stopping recurring trade lets the current trip finish. Trains and production pause while away. Reloading resumes progress and route settings. Importing a save resumes paid trips with recurring trade disabled.
+
+## Watch a shift
+
+Open the clock in the bottom-left corner. **Follow crew** tracks a worker, prioritizing emergency responders and then couriers. Click the tracking label or press Escape to return to the map. **Breakdown drill** stops manufacturing and calls two robots to different sides of the factory. Both must stay at their stations together for five simulated seconds by default. Production also triggers faults automatically after 26 seconds of active operation.
+
+The factory produces a shipment every 12 seconds by default and pauses when three are waiting. A courier picks up one shipment and transports it to the warehouse. The carried package has a Rapier collider that can contact balls. The factory and warehouse belts show production and unloading progress. Cargo is attached automatically at the loading stop.
+
+Select a robot to see its shift, personality, battery, wear, current task and recent events. Low batteries and worn actuators trigger visits to charging or maintenance stops. Robots can interrupt a routine visit to take an urgent job. Fresh default rosters include specialists. Saved rosters keep their existing robot types.
+
+## Manage the economy
+
+Open **Economy** in the upper left of the town map. New towns and older saves start with 180 credits, 110 power, 20 alloy, 4 finished goods and 2 crates. No AI connection is required.
+
+- **Market** trades power in lots of 10, alloy in pairs and goods individually. Prices vary with inventory and simulated time. If a quote changes before purchase, check the updated price and try again.
+- **Build** lets you select a facility and an empty plot. When no plots are available, open a free sector if the map has room. Construction spends resources immediately. Removing a facility ends its benefit without a refund. Custom buildings remain free.
+- **Ledger** shows the eight most recent trades, deliveries and builds.
+
+| Facility | Credits | Alloy | Goods | Effect |
+| --- | ---: | ---: | ---: | --- |
+| Solar terrace | 75 | 6 | 1 | Adds up to 0.7 power per second in clear daylight |
+| Alloy works | 95 | 8 | 2 | Adds 65% of the base recycling rate |
+| Battery bank | 60 | 5 | 1 | Adds 90 to the base capacity of 180 |
+
+Robots, vehicles and the factory share stored power. The grid supplies 0.18 power per second plus up to 1.2 from sunlight before upgrades. Recycling recovers one alloy every seven seconds until inventory reaches 60. Assembly pauses when the town lacks the 2 alloy and 6 power needed for a crate. Each warehouse delivery normally earns 5 credits and adds one finished good to sell or use in construction.
+
+## Resume a town
+
+Open **Economy → World** to check the last local save and progress toward the next town level. Every 25 warehouse deliveries earns a 50-credit bonus. Existing delivery totals count toward the level. Bonuses are paid when a delivery crosses a milestone.
+
+The browser saves town edits, resources, clock and weather, factory wear and faults, and the outdoor crew. Trades, construction and deliveries save immediately. Routine production saves every five simulation seconds. Closing or hiding the page also requests a save. If another tab changes the save, export your current copy before reloading to use the newer town.
+
+- **While away** shows net changes after at least ten seconds away. Up to eight hours of power generation, recycling and assembly run on return. The clock follows its previous play or pause setting. The factory stops for faults, shortages or three waiting crates. Repairs and deliveries require the active simulation. The first load of an older save starts tracking time from that visit.
+- **Crew recovery** restores outdoor positions where navigable, charge, wear, job counts, recent events and visit history. Robots resume work by routing to the saved destination. Visits restart at the entrance, and cooperative repairs restart their joint work timer. Vehicle trips restart and their cargo returns to stock. Loose physics objects and indoor positions are temporary.
+- **Export town** downloads a JSON file containing town data and robot activity. AI provider settings and keys stay on the original device. Transfer this file to another browser and choose **Import town**. Confirming a valid import replaces the local town and reloads the page. Export a backup first if you want to keep both towns. Transfers are manual and do not merge changes.
+
+## Watch the crew work together
+
+Open **Economy → Crew** to see the current grid survey, follow a participant and review the crew's next construction proposal. This works locally without AI credentials.
+
+- Select a robot to see its goal, completed goals and most frequent partner. Technicians start with repairs, couriers with deliveries and scouts with surveys. After three successes, the robot moves to the next goal. Dispatch weighs goals and experience together with distance, shift, specialist skills and requested jobs.
+- Two robots survey separate stations near the labs. They must both stay in place for four simulated seconds. Moving away interrupts the scan. A completed survey normally starts a 40-second cooldown. Surveys and joint repairs strengthen partnerships, making future assignments together more likely.
+- The crew proposes solar power when reserves run low, alloy production when supplies are scarce and battery storage near capacity. Otherwise it favors the least common facility. Approving a proposal fixes the project for one build after the next completed survey. You can cancel until construction. The crew waits for sufficient resources and the main map view, then uses the first free plot or opens a free sector if possible. Construction follows the same pricing and map rebuild rules as a manual build.
+- Goals, partnerships, active survey assignments and approvals survive local reloads. A resumed scan requires four seconds together again. Imported saves clear construction approvals. No construction or survey work takes place offline.
+
+## Follow town decisions
+
+Open **Economy → Council** to see the leader, election returns, policy votes and district bonuses. **Follow leader** tracks the elected robot when it is outdoors. The leader keeps working during its term.
+
+Every 180 active simulation seconds, each occupation nominates its most experienced robot. Each outdoor roster member votes once, weighing shared goals, traits, shift, previous partnerships and experience. The highest vote count wins. Experience and then robot ID settle ties. Removing the leader triggers an election.
+
+Every 60 seconds, robots vote on a work priority. Robots on the leader's shift support the leader's current goal. Other robots favor their own goals. Methodical robots prioritize current faults and shortages. The leader's agenda wins a tie if it is among the top choices.
+
+| Policy | Effect during play |
+| --- | --- |
+| Maintenance | Joint repairs need 4 seconds instead of 5 |
+| Manufacturing | A crate takes 10 seconds instead of 12 |
+| Exploration | New survey cooldowns last 25 seconds instead of 40 |
+
+The north, central and south rows extend across map expansions. Use **Build** to choose a plot. A northern solar terrace adds 0.14 extra power per second at peak sunlight. Central alloy works add 0.02 extra alloy per second. A southern battery bank adds 18 extra capacity. These bonuses stack and continue while away. Select a district in the Council tab to center the map on a matching facility or the district center. Votes never authorize construction.
+
+The first event starts after 20 active seconds. Further events start 90 seconds apart and last 30 seconds. Low power favors emergency support (+0.8 power per second), low alloy favors a salvage drive (double recovery), and trade fairs pay 4 extra credits per delivery. Events do not repeat consecutively. The active event appears on the Economy button. Event timers, terms and votes resume from saves. Temporary event and policy effects pause during offline production.
+
+## Optional AI decisions
+
+Local dispatch works offline. **Ask AI for next job** sends the selected robot's identity and shift report, including recent events, to the existing [agent service](agent-service/README.md). The service recalls and records the exchange in that robot's Cognee session. The app accepts only a listed job and treats the response as a preference subject to safety and availability. Set up the server credentials before using this control. No background model calls are required.
+
+## Development checks
+
+- `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.
+- `npm run verify:missions` checks exploration, rescue flights, recruitment, resource rewards, cooldowns, save recovery and automatic dispatch.
+- `npm run verify:audio` uses Chromium to render stereo audio offline and check panning, silence, machine shutdown, footsteps, rain and music.
+- `npm run verify:cinema` checks camera paths, terrain clearance, rotor animation and robot poses.
+- `npm run verify:council` checks elections, leadership changes, votes, events, districts and save recovery.
+- `npm run verify:society` tests paired work, goal rotation, relationships, permit spending and import safeguards.
+- `npm run verify:world` checks offline limits, factory faults, courier recovery, milestone rewards, conflicting saves and imports.
+- `npm run verify:economy` tests stock, shortages, trading, construction, facility effects and save migration.
+- `npm run verify:operations` tests rigs, dispatch, cooperative repair, cargo, charging, service and simulated agent responses.
+- `npm run verify:simulation` tests Rapier interactions, weather, building visits and map expansion.
+- `node scripts/verify-forest.mjs` checks wind and tree geometry.
+- `npm run verify` checks the running town with Playwright Chromium.
+
+The generated robot, turbine and tree geometry is checked in. To rebuild it with Blender 4.3, run the following commands from the repository root.
+
+```sh
+blender -b -t 2 --factory-startup -P scripts/wind-farm.py
+blender -b -t 2 -P scripts/robot-parts.py
+blender -b -t 2 --factory-startup -P scripts/trees.py
+```
+
+## Transport and cameras
+
+Select **Play cinematic tour** in the clock panel to loop through five eight-second shots. The camera passes the northern turbines, follows the main avenue, looks across the assembly district, circles the data core and pulls back over the sector. Choose **Next shot** to skip ahead or press Escape to return to the map. The simulation continues with your current weather and time settings. The wind farm is scenery and does not change power production.
+
+Open the clock panel and choose **Truck**, **Taxi**, **Service** or **Drone**. The chase camera follows that vehicle and displays its activity. Press Escape or click the tracking label to return to the previous map view. The fleet readout counts completed rides, road shipments and air shipments since the last fleet rebuild.
+
+- A truck collects unreserved factory stock and unloads it at the warehouse. A drone flies a three-stop circuit between the drone port, factory and warehouse. Both contribute to the warehouse total alongside robot couriers.
+- The service van visits the factory to slow wear or assist an ongoing repair. A breakdown still requires both technicians.
+- Taxis meet nearby available robots at curbside stops, carry them to another stop and release them back to the street. Each eastward expansion adds another taxi loop.
+- Ground vehicles follow fixed lane circuits. A junction admits one vehicle at a time, with alternating five-second green phases and one second of all-red clearance. Vehicles brake for pedestrians and creep forward after a prolonged blockage. Rapier handles contact with robots and balls. Vehicle batteries recharge at marked stops.
+
+## Graphics
+
+**Auto** starts at Balanced and adapts to measured frame rate. Choose a fixed mode to override it. The graphics controls affect outdoor rendering.
+
+| Mode | Rendering |
+| --- | --- |
+| Eco | Reduced resolution, contact shadows, signals and illuminated buildings |
+| Balanced | Screen-space ambient occlusion, bloom, lamp light on pavement and nearby moving robot shadows |
+| High | Higher pixel density, shadow-mapped light shafts, moving fog and rippled planar reflections on wet roads |
+
+For the clearest reflections, set graphics to High, select Rain, move the clock to evening and follow the truck. High can be expensive on software WebGL. The simulation runs in all three modes.
+
+Use `npm run verify:transport` to check lane separation, signal timing, charging, passengers, deliveries, expansion and quality adaptation. Regenerate the included rooftop cooling machinery with `blender -b -t 2 -P scripts/roof-plant.py`.

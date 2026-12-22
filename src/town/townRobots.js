@@ -1,3 +1,9 @@
+import { createRailway } from './railway.js';
+import { createExpedition } from './expedition.js';
+import { createTraffic } from './traffic.js';
+import { animateRobot } from '../interior/robotRig.js';
+import { createOperations } from './operations.js';
+import { createPhysics, STEP } from './physics.js';
 import * as THREE from 'three';
 import { BUILDINGS, CHARGING_PADS, computeTrees, inBlock } from '../data/layout.js';
 import { MAT, unitBox } from '../materials/palette.js';
@@ -15,8 +21,7 @@ const MIN_TARGET_DIST = 6; // streets are big; short hops look like jitter
 const MAX_TOWN_ROBOTS = 160;
 const BOUND_INSET = 2;
 const CELL = 4;
-const MAX_STEP = 0.05;
-const SURFACE_LERP = 10;
+
 const HEADING_RESPONSE = 7;
 const HEADING_DEADBAND = 0.25;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
@@ -72,17 +77,24 @@ function seedSpot(site, index) {
 // Every stored robot walks the streets too. The interior and the town are two
 // scenes that never render at once, so the same entity can be drawn in room-local
 // coordinates indoors and in global coordinates out here with no zone bookkeeping.
-// Neither view writes the live position back to the store.
-export function createTownRobots({ townStore, parent, buildings, getGrid, onBuildingTransition = null }) {
+// World snapshots store outdoor positions separately from room-local coordinates.
+export function createTownRobots({ townStore, parent, buildings, getGrid, getHour = () => 10, getCloud, onBuildingTransition = null }) {
   const root = new THREE.Group();
   root.name = 'town-robots';
   parent.add(root);
 
+  const expedition = createExpedition(townStore, root);
+  const railway = createRailway(townStore, root);
   const bots = new Map();
+  const operations = createOperations(bots, buildings, getHour, townStore.economy, getCloud);
   const proxies = [];
   const inside = new Map();
   const outlineOffset = new THREE.Vector3();
   let world = null;
+  const savedPositions = new Map(townStore.getState().world.crew.map(b => [b.id, b]));
+  let physics, traffic;
+  const projected = new THREE.Vector3();
+  let elapsed = 0;
   let grid = getGrid();
   let outline = null;
   let selectedId = null;
@@ -95,6 +107,11 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
   }
 
   function rebuild() {
+    for (const bot of bots.values()) {
+      if (bot.task?.kind === 'delivery') operations.returnCargo();
+    }
+    traffic?.dispose();
+    physics?.dispose();
     clearSelect();
     inside.clear();
     for (const bot of bots.values()) disposeGroup(bot.node);
@@ -169,10 +186,12 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
       // Derived, not stored: nudging a blocked seed costs nothing and keeps an
       // idle bot from standing inside a wall it is forbidden to move out of.
       const home = world.isFree(spot.x, spot.z, r) ? spot : world.sampleTarget(spot, { minDist: 0, tries: 32, r });
+      const saved = savedPositions.get(entity.id);
+      const start = saved && saved.x !== null && saved.z !== null && world.isFree(saved.x, saved.z, r) ? saved : home;
       const agent = world.addAgent({
         id: entity.id,
-        x: home.x,
-        z: home.z,
+        x: start.x,
+        z: start.z,
         r,
         // Town robots all use the street cycle; room-level wander settings do
         // not prevent a unit from visiting a building entrance.
@@ -184,8 +203,7 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
       node.userData.isRobot = true;
       node.userData.robotId = entity.id;
       node.userData.name = entity.name;
-      // At this camera distance a ~20px bot adds nothing to the shadow pass and
-      // roughly doubles its cost, so town bots opt out. Indoor bots keep theirs.
+      // Enable moving shadows only near a close camera.
       node.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow = false;
@@ -202,6 +220,7 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
       root.add(node);
       proxies.push(proxy);
       const bot = {
+        height,
         node,
         agent,
         entity,
@@ -218,6 +237,10 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
       bots.set(entity.id, bot);
       bot.plan = Array.from({ length: PLAN_LENGTH }, () => doors[Math.floor(rnd() * doors.length)]).filter(Boolean);
     }
+    savedPositions.clear();
+    operations.rebuild(world);
+    physics = createPhysics(root, grid, obstacles, bots, surfaceY);
+    traffic = createTraffic(root, grid, bots, world, operations, physics);
     root.updateMatrixWorld(true);
   }
 
@@ -236,14 +259,32 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
   function pickRobot(raycaster) {
     if (!proxies.length) return null;
     // Non-recursive: one box test per robot instead of every mesh in every model.
-    const hit = raycaster.intersectObjects(proxies, false)[0];
+    const hit = raycaster.intersectObjects(proxies, false).find(h => h.object.parent.visible);
     if (!hit) return null;
     return { kind: 'robot', id: hit.object.userData.robotId, name: hit.object.userData.name, node: hit.object.parent };
   }
 
   function update(dt) {
-    if (!world || !bots.size) return;
-    const step = Number.isFinite(dt) ? Math.min(dt, MAX_STEP) : 0;
+    if (!world || !Number.isFinite(dt)) return;
+    elapsed += Math.min(0.15, dt);
+    while (elapsed >= STEP) {
+      tick(STEP);
+      elapsed -= STEP;
+    }
+    expedition.update(Math.min(dt, 0.15));
+    railway.update(Math.min(dt, 0.15));
+    for (const bot of bots.values()) {
+      if (bot.node.visible) animateRobot(bot.node, Math.min(dt, 0.15), bot.agent,
+        bot.task?.arrived ? bot.task.kind : '', bot.task?.kind === 'delivery');
+    }
+    root.updateMatrixWorld(true);
+  }
+
+  function tick(step) {
+    expedition.tick(step);
+    railway.tick(step);
+    operations.tick(step);
+    traffic.step(step);
     for (const bot of bots.values()) {
       if (bot.node.visible && bot.phase === 'street' && bot.agent.wander) {
         bot.visitIn -= step;
@@ -252,7 +293,7 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
             bot.visitIn = BUILDING_VISIT_INTERVAL[0] + bot.random() * (BUILDING_VISIT_INTERVAL[1] - BUILDING_VISIT_INTERVAL[0]);
             continue;
           }
-          const door = bot.doors[Math.floor(bot.random() * bot.doors.length)];
+          const door = operations.visit(bot);
           bot.plan = [door, ...Array.from({ length: PLAN_LENGTH - 1 }, () => bot.doors[Math.floor(bot.random() * bot.doors.length)])];
           bot.agent.door = door;
           bot.phase = 'to-building';
@@ -267,10 +308,9 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
       }
     }
     world.step(step, { waitRange: WAIT_RANGE });
-    // Stepping off a slab onto asphalt is a 0.19 drop; easing it avoids a pop.
-    const ease = Math.min(1, step * SURFACE_LERP);
     for (const bot of bots.values()) {
       const { node, agent } = bot;
+      if (bot.phase === 'riding') continue;
       if (!node.visible && bot.insideFor <= 0) {
         const buildingId = agent.door?.buildingId;
         if (buildingId) inside.get(buildingId)?.delete(bot.entity.id);
@@ -300,9 +340,6 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
         if (outline && selectedId === bot.entity.id) outline.visible = false;
         onBuildingTransition?.({ id: bot.entity.id, buildingId, direction: 'enter' });
       }
-      node.position.x = agent.x;
-      node.position.z = agent.z;
-      node.position.y += (surfaceY(grid, agent.x, agent.z) - node.position.y) * ease;
       if (agent.moving && Math.hypot(agent.vx, agent.vz) > HEADING_DEADBAND) {
         const target = Math.atan2(agent.vx, agent.vz);
         let delta = target - node.rotation.y;
@@ -310,11 +347,14 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
         node.rotation.y += delta * (1 - Math.exp(-HEADING_RESPONSE * step));
       }
     }
+    physics.step();
     if (outline && selectedId) {
       const bot = bots.get(selectedId);
-      if (bot) outline.position.copy(bot.node.position).add(outlineOffset);
+      if (bot) {
+        outline.visible = bot.node.visible;
+        outline.position.copy(bot.node.position).add(outlineOffset);
+      }
     }
-    root.updateMatrixWorld(true);
   }
 
   // 'object' commits fire on every interior drag, so they are deliberately not
@@ -329,13 +369,51 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
 
   return {
     root,
+    expedition,
+    railway,
+    operations,
+    get traffic() { return traffic; },
     update,
     rebuild,
     select,
     clearSelect,
     pickRobot,
+    pickStreet: ray => physics.pick(ray) ?? pickRobot(ray),
+    kick: hit => physics.kick(hit),
+    clearBalls: () => physics.clear(),
+    dropBall() {
+      // Drop just ahead of the selected robot or the nearest moving unit.
+      const visible = [...bots.values()].filter(b => b.node.visible);
+      visible.sort((a, b) => a.node.position.lengthSq() - b.node.position.lengthSq());
+      const bot = visible.find(b => b.entity.id === selectedId) ?? visible.find(b => b.agent.moving) ?? visible[0];
+      if (bot) {
+        for (let i = 0; i < 8; i++) {
+          const angle = bot.node.rotation.y + i * Math.PI / 4;
+          const x = bot.agent.x + 2.5 * Math.sin(angle);
+          const z = bot.agent.z + 2.5 * Math.cos(angle);
+          if (world.isFree(x, z, 0.8)) return physics.drop(x, z);
+        }
+      }
+      return physics.drop(grid.linesX[1], grid.linesZ[1]);
+    },
     proxies: () => proxies,
     selectedId: () => selectedId,
+    updateShadows(camera, quality) {
+      const close = camera.isPerspectiveCamera || camera.zoom > 2;
+      const range = quality === 'High' ? 30 : 16;
+      if (close && camera.isOrthographicCamera) camera.updateMatrixWorld();
+      for (const { node } of bots.values()) {
+        let cast = close && quality !== 'Eco' && node.visible;
+        if (cast && camera.isPerspectiveCamera) cast = node.position.distanceToSquared(camera.position) < range * range;
+        if (cast && camera.isOrthographicCamera) {
+          projected.copy(node.position).project(camera);
+          cast = Math.abs(projected.x) < 1.2 && Math.abs(projected.y) < 1.2;
+        }
+        if (Boolean(node.userData.casts) === cast) continue;
+        node.userData.casts = cast;
+        node.traverse(m => { if (m.isMesh && !m.userData.isRobot) m.castShadow = cast; });
+      }
+    },
     nodeFor: (id) => bots.get(id)?.node ?? null,
     count: () => bots.size,
     positions() {
@@ -374,6 +452,10 @@ export function createTownRobots({ townStore, parent, buildings, getGrid, onBuil
       };
     },
     dispose() {
+      disposeGroup(expedition.root);
+      disposeGroup(railway.root);
+      traffic.dispose();
+      physics.dispose();
       clearSelect();
       for (const bot of bots.values()) disposeGroup(bot.node);
       bots.clear();
