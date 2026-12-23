@@ -1,3 +1,5 @@
+import { lanterns } from './lanterns.js';
+import { festivalActive, gatheringWeight } from './community.js';
 import { buildDistrict, constructionKey } from './construction.js';
 import * as THREE from 'three';
 import { box, cyl, rbox, MAT, unitBox } from '../materials/palette.js';
@@ -188,11 +190,14 @@ export function createRailway(store, parent) {
           group.add(bot);
           return bot;
         });
-        stations[i] = { group, residents, layout };
+        stations[i] = { group, residents, layout, lights: inside ? lanterns(group, lines[i].x) : null };
       }
       stations[i].group.userData.updateSites?.(r);
       train.update(r);
       freight[i].update(r.supply.transit);
+      const gathering = gatheringWeight(r);
+      const festival = festivalActive(r);
+      stations[i].lights?.(festival, r.time);
       stations[i].residents.forEach((bot, j) => {
         const resident = r.residents[j];
         bot.visible = Boolean(resident);
@@ -200,8 +205,14 @@ export function createRailway(store, parent) {
         bot.name = residentName(resident);
         const { room, position, action } = routine(r, j);
         const x = lines[i].x;
+        const angle = j * 2 * Math.PI / r.residents.length;
         if (inside) {
           bot.position.set(x + berth(j), .06 + .24 * Math.max(0, 1 - position * 9), -4 + position * 7.7);
+          if (gathering) {
+            bot.position.x += (x - 7 + 2 * Math.cos(angle) - bot.position.x) * gathering;
+            bot.position.z += 1.25 * Math.sin(angle) * gathering;
+            if (festival) bot.position.y += .12 * gathering * Math.abs(Math.sin(r.time * 4 + angle));
+          }
           animateRobot(bot, dt, { moving: room === 'platform', vx: 0, vz: 1 });
           if (selected === resident.id) {
             marker.visible = true;
@@ -213,6 +224,10 @@ export function createRailway(store, parent) {
           bot.position.set(x - 9.8 + j * .96, .06, position * 3 - 1.5);
         }
         bot.rotation.y = action === 'Returning' || room === 'home' ? Math.PI : 0;
+        if (inside && gathering) {
+          const facing = Math.atan2(-2 * Math.cos(angle), -1.25 * Math.sin(angle));
+          bot.rotation.y = THREE.MathUtils.lerp(bot.rotation.y, facing, gathering);
+        }
       });
     });
   }

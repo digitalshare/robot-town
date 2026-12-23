@@ -40,7 +40,7 @@
           <button id="rail-network" aria-expanded="false" aria-controls="rail-flows">Supply network</button>
           <div id="rail-flows" hidden>
             <p>Each mill turns one input into two exports every 30s. Local transfers take 12s and use no town resources.</p>
-            <p>Trades use town credits. Each resident needs one kit per minute. One spare input makes eight kits.</p>
+            <p>Trades use town credits. Housemates share one kit per minute. Independent residents use one each. One spare input makes eight kits.</p>
             <div id="rail-mills"></div>
             <p>Complete six batches to open a community hall and add 15% to local freight production speed.</p>
           </div>
@@ -68,6 +68,20 @@
                   <p>Blue charging bays · Central commons · Work consoles</p>
                   <select id="rail-resident" aria-label="Local resident"></select>
                   <p id="rail-activity"></p>
+                  <div id="rail-community">
+                    <div class="econ-power"><b>Community</b><strong id="rail-households"></strong></div>
+                    <p id="rail-gathering"></p>
+                    <div class="sim-row">
+                      <button id="rail-open">Open house</button>
+                      <button id="rail-pairs">Pair chats</button>
+                    </div>
+                    <p id="rail-social-help"></p>
+                    <button id="rail-festival"></button>
+                    <p id="rail-festival-info"></p>
+                    <b id="rail-housemate"></b>
+                    <p id="rail-personality"></p>
+                    <ul id="rail-contacts" aria-label="Resident relationships"></ul>
+                  </div>
                 </div>
                 <div id="rail-planning">
                   <div class="econ-power"><b>City planner</b><strong id="rail-proposal"></strong></div>

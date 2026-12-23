@@ -1,3 +1,4 @@
+import { restoreCommunities, gather, gatheringTime, festivalDue } from './community.js';
 import { plannerState, advancePlan, developmentState, works, buildTime, fundingGap } from './planning.js';
 import { restoreSupply, advanceSupply, marketQuote, mills } from './supply.js';
 import { baseBeds, restorePopulation, settle, projects, lotSeconds, residentName, moveInterval, cycle } from './population.js';
@@ -38,6 +39,7 @@ export function regionState(raw, missions) {
     };
   });
   restorePopulation(routes, raw);
+  restoreCommunities(routes, raw);
   routes.forEach((r, i) => {
     for (const key of Object.keys(works)) r[key] = !!r.level && raw?.[i]?.[key] === true;
     r.development = developmentState(r, raw?.[i]?.development);
@@ -139,6 +141,19 @@ export function createRegion(store) {
     d.upgradeTime += upgradeSeconds;
     if (d.upgradeTime >= buildTime - 1e-8) build(i, r.level);
   }
+  function bookFestival(i) {
+    const r = get()[i];
+    if (!r?.level || store.conflict || r.residents.length < 2 || r.community.since < 2) return;
+    if (!r.community.booked && festivalDue(r)) return;
+    r.community.booked = !r.community.booked;
+    save();
+  }
+  function toggleGathering(i) {
+    const r = get()[i];
+    if (!r?.level || store.conflict) return;
+    r.community.pairs = !r.community.pairs;
+    save();
+  }
   function togglePlanner(i) {
     const r = get()[i];
     if (!r?.level || store.conflict) return;
@@ -222,15 +237,24 @@ export function createRegion(store) {
         r.stock = Math.min(r.level, r.stock + produced);
         r.progress = r.stock === r.level ? 0 : Math.max(0, progress - produced);
       }
-      const before = Math.floor(r.time / moveInterval);
+      // Process arrivals and gatherings in clock order even on long ticks.
       const time = r.time + dt;
+      let arrivalAt = (Math.floor(r.time / moveInterval) + 1) * moveInterval;
+      let meetingAt = r.time < gatheringTime ? gatheringTime : gatheringTime + cycle;
       r.time = time % cycle;
-      for (let n = before; n < Math.floor(time / moveInterval); n++) {
+      while (Math.min(arrivalAt, meetingAt) <= time) {
+        if (meetingAt < arrivalAt) {
+          if (gather(r)) changed = true;
+          meetingAt += cycle;
+          continue;
+        }
+        arrivalAt += moveInterval;
         const arrival = settle(routes, i);
-        if (!arrival) break;
+        if (!arrival) continue;
         const source = lines[arrival.from]?.name || 'Frontier';
         changed = true;
-        store.economy.record(residentName(arrival.bot) + ' · ' + source + ' → ' + lines[i].name);
+        const reunion = arrival.friend ? ' · Joined ' + residentName({ id: arrival.friend }) : '';
+        store.economy.record(residentName(arrival.bot) + ' · ' + source + ' → ' + lines[i].name + reunion);
       }
       if (r.elapsed === null) {
         if (dispatch && r.auto) send(i, true);
@@ -261,5 +285,5 @@ export function createRegion(store) {
     }
     if (changed) save();
   }
-  return { get, check, build, expand, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
+  return { get, check, build, expand, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
 }
