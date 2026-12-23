@@ -1,3 +1,4 @@
+import { contacts, mate, friendship, gatheringTime, gatheringWeight } from '../town/community.js';
 import { buildTime, recommendation, reserve, shortfall, fundingGap, works, regionalPlan } from '../town/planning.js';
 import { lines, stages, describe, trainCost, trainPhase, tripTime } from '../town/region.js';
 
@@ -199,6 +200,44 @@ export function setupRegion(store, railway, locate) {
     planner.setAttribute('aria-pressed', String(enabled));
   }
 
+  for (const mode of ['open', 'pairs']) {
+    find(mode).onclick = () => {
+      if (railway.get()[index()].community.pairs !== (mode === 'pairs')) railway.toggleGathering(index());
+      render();
+    };
+  }
+
+  function renderCommunity(i, r, bot) {
+    const c = r.community;
+    const n = c.households.length;
+    find('households').textContent = n + (n === 1 ? ' household' : ' households') + ' · ' + satisfaction(r) + '% satisfied';
+    const countdown = Math.ceil((gatheringTime - r.time + 60) % 60);
+    const event = r.residents.length < 2 ? 'Needs two residents' :
+      gatheringWeight(r) === 1 ? 'Gathering in the commons' : 'Next gathering in ' + countdown + 's';
+    find('gathering').textContent = event + ' · ' + c.meetings + ' held';
+    for (const mode of ['open', 'pairs']) {
+      find(mode).setAttribute('aria-pressed', String(c.pairs === (mode === 'pairs')));
+      find(mode).disabled = store.conflict;
+    }
+    find('social-help').textContent = (c.pairs ? 'Pairs gain 2 points. An odd guest gains 1.' :
+      'Everyone gains 1 point with each neighbor.') + ' Friends at 2, household at 4 if both are free.';
+    const partner = mate(c, bot.id);
+    find('housemate').textContent = partner ? 'Housemate · ' + residentName({ id: partner }) : 'Independent resident';
+    const routes = railway.get();
+    const list = find('contacts');
+    const labels = contacts(routes, bot.id).map(({ id, points }) => {
+      const home = routes.findIndex(route => route.residents.some(other => other.id === id));
+      const relation = id === partner ? 'Housemate' : points >= friendship ? 'Friend' : 'Acquaintance';
+      return residentName({ id }) + ' · ' + relation + ' · ' + points + (points === 1 ? ' point' : ' points') +
+        (home === i ? '' : ' · ' + lines[home].name);
+    });
+    if (!labels.length) labels.push('No connections yet.');
+    if (list.dataset.labels !== labels.join('|')) {
+      list.dataset.labels = labels.join('|');
+      list.replaceChildren(...labels.map(text => el('li', { text })));
+    }
+  }
+
   function renderCity(i, r) {
     renderPlan(r);
     renderGrowth(i, r);
@@ -234,6 +273,7 @@ export function setupRegion(store, railway, locate) {
     }
     const j = picker.selectedIndex, bot = r.residents[j];
     railway.highlight(bot.id);
+    renderCommunity(i, r, bot);
     const role = j >= jobs ? 'Unassigned' : j === 0 ? 'Operator' : j === 1 ? 'Dispatcher' : 'Technician';
     const activity = routine(r, j);
     find('activity').textContent = 'Bay ' + (j + 1) + ' · ' + role + ' · ' + activity.action +

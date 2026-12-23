@@ -1,3 +1,5 @@
+import { relocate, gatheringWeight } from './community.js';
+
 // Residents live exclusively on regional routes. Array order assigns permanent
 // berths and gives incumbents first claim on jobs as the district grows.
 export const projects = {
@@ -55,8 +57,9 @@ export function satisfaction(r) {
   const supplied = r.supply.input > 0;
   const missed = Math.min(r.residents.length, r.supply.unserved);
   const penalty = Math.round(25 * missed / Math.max(1, r.residents.length));
-  return 40 - penalty + (supplied ? 25 : 0) + (demand ? 0 : 10) +
-    (seeking ? 0 : 15) + (r.supply.batches >= civicTarget ? 10 : 0);
+  const support = 3 * r.community.households.length;
+  return Math.min(100, 40 + support - penalty + (supplied ? 25 : 0) + (demand ? 0 : 10) +
+    (seeking ? 0 : 15) + (r.supply.batches >= civicTarget ? 10 : 0));
 }
 
 export function settle(routes, i) {
@@ -68,6 +71,7 @@ export function settle(routes, i) {
     routes.find(other => other.residents.length > 1 && (!other.supply.input || other.supply.unserved) &&
       r.supply.input && satisfaction(r) >= satisfaction(other) + 30);
   const bot = source ? source.residents.pop() : recruit(routes, i);
+  if (source) relocate(source, r, bot.id);
   r.residents.push(bot);
   return { bot, from: routes.indexOf(source) };
 }
@@ -79,6 +83,15 @@ export function residentName(bot) {
 // Each bot follows a staggered loop between its berth, shift and the concourse.
 // Both the platform and interior use this same saved simulation clock.
 export function routine(r, slot) {
+  const weight = gatheringWeight(r);
+  const task = shift(r, slot);
+  if (!weight) return task;
+  if (weight === 1) return { room: 'commons', action: r.community.pairs ? 'Pair chats' : 'Open house', position: .5 };
+  return { room: 'platform', action: r.time < 46 ? 'To gathering' : 'Returning',
+    position: task.position * (1 - weight) + .5 * weight };
+}
+
+function shift(r, slot) {
   const t = (r.time + r.residents[slot].id * 13) % cycle;
   const employed = slot < census(r).jobs;
   if (t < 15) return { room: 'home', action: 'Charging', position: 0 };

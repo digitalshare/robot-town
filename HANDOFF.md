@@ -39,3 +39,9 @@ Each developed site has separate permissions for local housing and employment, s
 Run `npm run verify:planning`, `npm run verify:construction` and `npm run verify:city`. To try it, build a fresh outpost and enable automatic construction under **Economy → Regions**. With enough resources the planner builds a workshop, then a dormitory. Check the ledger and resident arrivals.
 
 Open **Regional infrastructure** to approve a warehouse or rail substation. Use **View site** to see active hoists and scaffolding. The exterior lots and animation live in `src/town/construction.js`. Stage upgrades require their own opt-in and completed trips. Verify that a mid-project reload resumes the timers, while an import clears permissions and retains completed assets.
+
+## Phase 18 in progress — Community life
+
+Regional residents meet in the commons. Under **Economy → Regions → View interior**, select **Pair chats** and watch the resident list after two gatherings. Check each housemate and reload to verify the connection.
+
+The settlement clock in `src/town/region.js` orders migration and meetings. `src/town/community.js` stores each bond once with the lower ID's current settlement. Moves transfer those records and dissolve local households. Keep the crew partnership system separate. Run `npm run verify:community` and `npm run verify:community-view`.

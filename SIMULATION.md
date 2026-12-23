@@ -55,6 +55,19 @@ In **Economy → Regions**, develop a mapped site to welcome the first operator.
 - **View interior** opens a live 3D cutaway. Select a WR number to inspect the robot's origin, berth, occupation and activity. Residents take staggered 60-second shifts, moving between charging bays, work consoles and the commons. Use **Leave interior** to restore the buildings or **Town center** to return home.
 - Regional residents never consume town housing, join the crew or vote in council elections. Legacy districts start with one resident per original bed. Identities, workshop status and shift progress survive reloads and transfers. Population changes pause while away.
 
+## Community life
+
+Open **Economy → Regions → View interior** at a developed site and select a resident. The Community panel shows their housemate, contacts and connection points. Friends living elsewhere have their current settlement listed beside their names.
+
+With at least two residents, the settlement gathers once per 60 active seconds. Robots walk to the commons and return to their routines afterward. At second 46 of the local cycle, the current format determines how points are awarded.
+
+- **Open house** gives every pair one point. Use this to introduce new arrivals.
+- **Pair chats** gives matched pairs two points. Existing households pair first, followed by the strongest ties. An odd guest joins one conversation for a point with one participant.
+
+Residents become friends at two points. At four points, two local residents without housemates form a household. Each household adds three satisfaction points up to a town score of 100. Each robot keeps its own berth, job eligibility and service kit needs. A move ends the local household and preserves friendships. Scores stop at 99.
+
+Gatherings are free and pause offline. Saves and imports retain the gathering format, relationships, households and shift clock. Earlier saves begin with open houses and no connections.
+
 ## City planning
 
 Open **Economy → Regions** and select a developed site. The **City planner** explains which expansion would help and shows the cost. Automatic construction starts off. Enabling it authorizes just that site to build its dormitory and workshop once each, for at most 70 credits, 7 alloy and 1 good in total. Stage upgrades and infrastructure have separate permissions.
@@ -162,6 +175,8 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 
 ## Development checks
 
+- `npm run verify:community` checks meetings, friendships, household formation, migration and save recovery.
+- `npm run verify:community-view` checks gatherings and the resident picker in Chromium.
 - `npm run verify:construction` checks the infrastructure board, stage permissions and the exterior construction view in Chromium.
 - `npm run verify:planning` covers stage gates, infrastructure, construction animation, demand, competing plans, reserves, cancellation, manual overrides, reloads and import safety.
 - `npm run verify:supply` checks supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
