@@ -1,4 +1,4 @@
-# Robot Town handoff through Phase 19
+# Robot Town handoff — Phase 20 in progress
 
 Start with [the simulation guide](SIMULATION.md) for controls, economy rules, save behavior, test coverage and Blender export commands. The app runs in a browser with Three.js, Rapier and Web Audio. Generated geometry is tracked. Blender is optional for normal development.
 
@@ -69,3 +69,11 @@ Run `npm run verify:regional-council` and `npm run verify:assembly-view`. The br
 Reputation is derived in `src/town/diplomacy.js` from donated kits, outgoing barter, completed outbound depots and setbacks on each bilateral pact. Trust remains specific to a pair. Two failed negotiations or dismissed requests block aid until the player starts mediation in **Regional assembly**. The supply clock handles the 30-second timer. Reconciliation never authorizes transfers.
 
 Run `npm run verify:diplomacy` for reputation, disputes, ranking, import and mediation. The assembly browser test also captures `shots/dispute.png` and starts mediation.
+
+## Phase 20 — Regional events, disasters and emergency response
+
+Phase 19 merged at `1ba5143`. On `phase-20-emergencies`, build a regional outpost and select **Economy → Regions → Enable emergencies**. Check the first warning, send two spare kits or let the storm ground departures, then watch the next site's mill during a tremor.
+
+`src/town/emergencies.js` stores a shared schedule on route zero. `advanceSupply` splits ticks at phase boundaries. Keep paid trains, airborne cargo and local service running. `dispatchResponse` checks the incident number, live treaty and surplus before saving the debit and recovery together. Imports disable future incidents. The alert and controls live in `src/ui/economy.js` and `src/ui/emergencies.js`.
+
+Run `npm run verify:emergencies`, `npm run verify:emergencies-view` and `npm run verify:supply`. The browser check captures `shots/emergency.png`.

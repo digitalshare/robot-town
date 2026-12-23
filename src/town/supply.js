@@ -1,3 +1,4 @@
+import { advanceEmergency, affected, incidentActive } from './emergencies.js';
 import { advanceCouncil } from './regionalCouncil.js';
 import { advanceDiplomacy, requestAid, reviewProposals, surplus } from './diplomacy.js';
 import { kitDemand } from './community.js';
@@ -79,6 +80,7 @@ export function dispatchBlock(routes, i) {
   const mill = mills[i];
   const destination = routes[mill.to];
   if (s.transit) return 'In transit · ' + Math.ceil(s.transit) + 's';
+  if (affected(routes, i, 'storm')) return 'Dust storm · grounded';
   if (!s.enabled && !s.barter) return 'Dispatch off';
   if (!destination.level) return 'Destination undeveloped';
   if (destination.supply.input > storageLimit(destination) - 2) return 'Destination stocked';
@@ -98,6 +100,9 @@ export function advanceSupply(routes, dt) {
   // of a tick cannot retroactively power production during that tick.
   while (dt > 0) {
     let step = dt;
+    const e = routes[0].emergency;
+    if (e.enabled || incidentActive(e)) step = Math.min(step, e.remaining);
+    const paused = e.phase === 'impact' && e.kind === 'quake' ? routes[e.site] : null;
     if (quorum) step = Math.min(step, routes[0].council.remaining);
     // A kit payment can free storage or fund another link. Resolve
     // these departures before advancing time. Each drone launches once.
@@ -129,7 +134,7 @@ export function advanceSupply(routes, dt) {
       }
       if (s.building) step = Math.min(step, s.building);
       if (s.transit) step = Math.min(step, s.transit);
-      if (s.input && s.output < storageLimit(r)) step = Math.min(step, batchTime - s.progress);
+      if (r !== paused && s.input && s.output < storageLimit(r)) step = Math.min(step, batchTime - s.progress);
     }
     for (const r of routes) {
       if (!r.level) continue;
@@ -142,7 +147,7 @@ export function advanceSupply(routes, dt) {
           changed = true;
         }
       }
-      if (s.input && s.output < storageLimit(r)) {
+      if (r !== paused && s.input && s.output < storageLimit(r)) {
         s.progress += step;
         if (s.progress >= batchTime - 1e-8) {
           s.progress = 0;
@@ -187,6 +192,7 @@ export function advanceSupply(routes, dt) {
     }
     if (serviced) reviewProposals(routes, requests);
     if (quorum && advanceCouncil(routes, step)) changed = true;
+    if (advanceEmergency(routes, step)) changed = true;
     dt -= step;
   }
   return changed;

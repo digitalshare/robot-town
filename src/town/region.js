@@ -1,3 +1,4 @@
+import { restoreEmergency, toggleHazards, respond, hazards } from './emergencies.js';
 import { restoreCouncil, resolution } from './regionalCouncil.js';
 import { restoreDiplomacy, talksSeconds, termSeconds, disputed, mediationSeconds } from './diplomacy.js';
 import { restoreCommunities, gather, gatheringTime, festivalDue } from './community.js';
@@ -49,6 +50,7 @@ export function regionState(raw, missions) {
   restoreSupply(routes, raw);
   restoreDiplomacy(routes, raw);
   routes.forEach((r, i) => { r.plan = plannerState(r, raw?.[i]?.plan); });
+  routes[0].emergency = restoreEmergency(routes, raw?.[0]?.emergency);
   routes[0].council = restoreCouncil(routes, raw?.[0]?.council);
   return routes;
 }
@@ -271,6 +273,16 @@ export function createRegion(store) {
     s.building = depotTime;
     save(lines[i].name + ' → ' + lines[mills[i].to].name + ' · Joint depot · 2 exports each');
   }
+  function toggleEmergencies() {
+    if (store.conflict) return;
+    toggleHazards(get());
+    save();
+  }
+  function dispatchResponse(donor, incident) {
+    const routes = get(), e = routes[0].emergency;
+    if (store.conflict || !respond(routes, donor, incident)) return;
+    save(lines[e.site].name + ' · ' + hazards[e.kind].name + ' · 2 kits from ' + lines[donor].name);
+  }
   function toggleSupply(i) {
     const r = get()[i];
     if (!r?.level || store.conflict) return;
@@ -343,5 +355,5 @@ export function createRegion(store) {
     }
     if (changed) save();
   }
-  return { get, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
+  return { get, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
 }

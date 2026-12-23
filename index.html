@@ -16,7 +16,7 @@
     <div id="sector-chip" class="hud-chip">SECTOR A1</div>
     <div id="map-chip" class="hud-chip">MAP : GLOBAL</div>
     <details id="economy">
-      <summary>Economy <strong id="balance"></strong><span id="event-chip" hidden></span></summary>
+      <summary>Economy <strong id="balance"></strong><span id="event-chip" hidden></span><span id="hazard-chip" hidden></span></summary>
       <section aria-label="Town economy">
         <div class="econ-power"><b>Grid reserve</b><strong id="grid-power"></strong></div>
         <progress aria-label="Power stored"></progress>
@@ -37,6 +37,13 @@
         </div>
         <div id="regions" hidden>
           <div class="econ-power"><b>West rail network</b><strong id="rail-total"></strong></div>
+          <div id="rail-emergencies" hidden>
+            <b id="rail-hazard"></b>
+            <p id="rail-impact"></p>
+            <div id="rail-responders"></div>
+            <p id="rail-responses" hidden></p>
+            <button id="rail-hazards">Enable emergencies</button>
+          </div>
           <button id="rail-network" aria-expanded="false" aria-controls="rail-flows">Supply network</button>
           <div id="rail-flows" hidden>
             <p>Each mill turns one input into two exports every 30s. Standard transfers take 12s and use no town resources.</p>

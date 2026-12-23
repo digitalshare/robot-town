@@ -138,6 +138,19 @@ Open **Regional infrastructure** for a ranked list of projects. Busy rail lines 
 
 Use **View site** to watch scaffolds, moving hoists and rising walls on the exterior platform. Local expansions, public works and stage upgrades can progress together. Each takes 20 active seconds and uses the same town reserves. At a single site, local expansions check funds first, followed by public works and stage upgrades. Completed projects survive imports. All three permissions start off in older saves and are cleared on import.
 
+## Regional emergencies
+
+Build an outpost, open **Economy → Regions** and choose **Enable emergencies**. The first dust storm warning starts immediately. The Economy button shows the countdown even when the panel is closed. The regional panel names the affected settlement and available responders.
+
+Each incident gives 20 seconds of warning. Without a response, disruption lasts 45 seconds.
+
+- A dust storm grounds new outbound cargo drones at one site. Airborne drones finish their flights.
+- A tremor pauses one mill. The current batch resumes at the same point when service returns.
+
+Send two spare service kits during the warning to prevent disruption, or during the incident to restore service immediately. The affected settlement or a partner with an active mutual-aid agreement can respond. Each keeps its normal service reserve, including the extra kit held under a Loyal delegate. No town credits or train cargo are spent.
+
+After a response or natural recovery, 120 seconds of active play separate the incident from the next warning. Hazards alternate and rotate through developed sites in map order. **Stop future emergencies** lets a current warning or incident finish and pauses the interval before the next warning. Reloading resumes the schedule. Importing a town disables future incidents while preserving any current one. Emergencies start disabled on new and older towns.
+
 ## Regional supply network
 
 Under **Economy → Regions → Supply network**, use **Auto-send** on each developed link. All three links together keep the mills supplied. Regional transfers run independently of paid trains. Automatic dispatch uses no town resources and earns no freight trips.
@@ -242,6 +255,8 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:supply` checks barter, joint depots, supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
+- `npm run verify:emergencies` checks hazard rotation, supply timing, stock protection, response permissions and saves.
+- `npm run verify:emergencies-view` checks alerts, partner dispatch and opt-out in Chromium.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.
 - `npm run verify:missions` checks exploration, rescue flights, recruitment, resource rewards, cooldowns, save recovery and automatic dispatch.
 - `npm run verify:audio` uses Chromium to render stereo audio offline and check panning, silence, machine shutdown, footsteps, rain and music.

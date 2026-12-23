@@ -1,3 +1,5 @@
+import { setupEmergencies } from './emergencies.js';
+import { affected } from '../town/emergencies.js';
 import { setupAssembly } from './assembly.js';
 import { contacts, mate, friendship, gatheringTime, gatheringWeight, personality, festivalDue, festivalActive, kitDemand } from '../town/community.js';
 import { buildTime, recommendation, reserve, shortfall, fundingGap, works, regionalPlan } from '../town/planning.js';
@@ -14,6 +16,7 @@ export function setupRegion(store, railway, locate) {
   const message = find('message');
   const index = () => select.selectedIndex;
   lines.forEach((_, i) => select.add(new Option('Signal 0' + (i + 1), i)));
+  const renderEmergencies = setupEmergencies(find, railway, store, render);
   const renderAssembly = setupAssembly(find, railway, store, render);
   const network = find('network'), flows = find('flows');
   network.onclick = () => {
@@ -49,7 +52,7 @@ export function setupRegion(store, railway, locate) {
       health.textContent = r.level ? r.residents.length + (r.residents.length === 1 ? ' bot · ' : ' bots · ') + satisfaction(r) + '% satisfied' : 'Offline';
       if (!r.level) return;
       const capacity = storageLimit(r);
-      const production = !s.input ? 'Needs ' + input : s.output === capacity ? 'Warehouse full' :
+      const production = affected(routes, i, 'quake') ? 'Tremor · mill paused' : !s.input ? 'Needs ' + input : s.output === capacity ? 'Warehouse full' :
         'Next batch in ' + Math.ceil(batchTime - s.progress) + 's';
       inventory.textContent = s.input + '/' + capacity + ' ' + input + ' → ' + s.output + '/' + capacity +
         ' ' + output + ' · ' + production;
@@ -332,6 +335,7 @@ export function setupRegion(store, railway, locate) {
     if (panel.hidden) return;
     const routes = railway.get();
     const mapped = store.getState().missions.regions;
+    renderEmergencies(routes);
     renderAssembly(routes);
     if (!board.hidden) renderBoard(routes);
     if (!flows.hidden) cards.forEach(update => update(routes, mapped));

@@ -397,6 +397,7 @@ export function createTownStore(storage = globalThis.localStorage) {
       const next = normalizeState(town);
       // A transferred save cannot grant spending authority on this device.
       next.missions.auto = false;
+      next.region[0].emergency.enabled = false;
       for (const route of next.region) {
         route.auto = false;
         for (const pact of Object.values(route.pacts)) {

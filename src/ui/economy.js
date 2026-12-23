@@ -1,3 +1,4 @@
+import { hazards, incidentActive } from '../town/emergencies.js';
 import { setupRegion } from './region.js';
 import { setupMissions } from './missions.js';
 import { events, policies } from '../town/council.js';
@@ -149,6 +150,11 @@ export function setupEconomy(store, manager, operations, locate, session, expedi
       'Local save unavailable. Export a backup from World.';
     const council = operations.councilReport();
     const event = events[council.event];
+    const emergency = railway.get()[0].emergency;
+    const alert = find('#hazard-chip');
+    alert.hidden = !incidentActive(emergency);
+    if (!alert.hidden) alert.textContent = 'Regions · ' + hazards[emergency.kind].name +
+      (emergency.phase === 'warning' ? ' in ' : ' · ') + Math.ceil(emergency.remaining) + 's';
     const chip = find('#event-chip');
     chip.hidden = !event || panel.open;
     if (!chip.hidden) chip.textContent = event.name + ' · ' + Math.ceil(council.remaining) + 's';
