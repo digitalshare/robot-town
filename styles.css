@@ -1319,3 +1319,5 @@ select.object-field__input optgroup {
 #rail-mills .mill-market { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #rail-mills .mill [aria-live]:empty { display: none; }
 #rail-mills .mill [aria-live] { color: #89f0db; }
+#rail-planning { margin: 12px 0 6px; padding: 10px 0; border-block: 1px solid #345a68; }
+#rail-planning #rail-reason { margin: 6px 0; }

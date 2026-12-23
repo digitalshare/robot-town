@@ -1,3 +1,4 @@
+import { buildTime, recommendation, reserve, shortfall } from '../town/planning.js';
 import { lines, stages, describe, freightPower, trainPhase, tripTime } from '../town/region.js';
 
 import { mills, dispatchBlock, capacity, batchTime, marketQuote, serviceTime } from '../town/supply.js';
@@ -103,7 +104,32 @@ export function setupRegion(store, railway, locate) {
     find('projects').append(button);
   }
 
+  const planner = find('planner'), progress = find('construction');
+  progress.max = buildTime;
+  planner.onclick = () => {
+    railway.togglePlanner(index());
+    render();
+  };
+  function renderPlan(r) {
+    const { enabled, elapsed } = r.plan;
+    const { key, reason } = recommendation(r);
+    const complete = r.housing && r.workshop;
+    const missing = key && shortfall(key, store.economy.balance());
+    const running = enabled && key && !missing;
+    find('proposal').textContent = key ? projects[key].name : complete ? 'Complete' : 'Idle';
+    find('reason').textContent = reason + (key ? ' ' + describe(projects[key].cost) : '') +
+      (missing ? ' · Short by ' + describe(missing) : running ? ' · ' + Math.ceil(buildTime - elapsed) + 's left' : '');
+    progress.hidden = !enabled || !key;
+    progress.value = r.plan.key === key ? elapsed : 0;
+    find('budget').hidden = planner.hidden = complete;
+    find('budget').textContent = 'Auto-builds the dormitory and workshop as needed. Keeps ' + describe(reserve) + ' in town.';
+    planner.disabled = store.conflict;
+    planner.textContent = enabled ? 'Stop automatic construction' : 'Enable automatic construction';
+    planner.setAttribute('aria-pressed', String(enabled));
+  }
+
   function renderCity(i, r) {
+    renderPlan(r);
     const { beds, jobs, count, employed, demand, openings, seeking } = census(r);
     find('beds').textContent = count + '/' + beds + ' beds occupied';
     find('jobs').textContent = employed + '/' + jobs + ' jobs filled';

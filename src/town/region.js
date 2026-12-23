@@ -1,3 +1,4 @@
+import { plannerState, advancePlan } from './planning.js';
 import { restoreSupply, advanceSupply, marketQuote, mills } from './supply.js';
 import { baseBeds, restorePopulation, settle, projects, lotSeconds, residentName, moveInterval, cycle } from './population.js';
 import { sites } from './missions.js';
@@ -37,6 +38,7 @@ export function regionState(raw, missions) {
   });
   restorePopulation(routes, raw);
   restoreSupply(routes, raw);
+  routes.forEach((r, i) => { r.plan = plannerState(r, raw?.[i]?.plan); });
   return routes;
 }
 
@@ -95,13 +97,21 @@ export function createRegion(store) {
     save(lines[i].name + ' · ' + stage.name + ' −' + describe(stage.cost));
     return null;
   }
+  function togglePlanner(i) {
+    const r = get()[i];
+    if (!r?.level || store.conflict) return;
+    r.plan = plannerState(r, { enabled: !r.plan.enabled });
+    save();
+  }
   function expand(i, key) {
     if (!Object.hasOwn(projects, key)) return 'Unknown project';
     const error = check(i, key);
     if (error) return error;
     const project = projects[key];
     pay(project.cost);
-    get()[i][key] = true;
+    const r = get()[i];
+    r[key] = true;
+    r.plan = plannerState(r, r.plan);
     save(lines[i].name + ' · ' + project.name + ' −' + describe(project.cost));
     return null;
   }
@@ -126,6 +136,7 @@ export function createRegion(store) {
     const r = get()[i];
     if (!r?.workshop || store.conflict) return;
     r.closed = !open;
+    r.plan = plannerState(r, r.plan);
     save();
   }
   function tradeLocal(i, side, expected) {
@@ -191,7 +202,15 @@ export function createRegion(store) {
       changed = true;
       store.economy.record(lines[i].name + ' · Received ' + describe(lines[i].cargo));
     }
+    // Resolve sites in map order against the live shared balance. Each
+    // completion resets its permit before expand persists the transaction.
+    if (!store.conflict) {
+      for (const [i, r] of routes.entries()) {
+        const key = advancePlan(r, balance(), dt);
+        if (key) expand(i, key);
+      }
+    }
     if (changed) save();
   }
-  return { get, check, build, expand, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
+  return { get, check, build, expand, togglePlanner, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
 }

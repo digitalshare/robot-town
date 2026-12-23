@@ -400,6 +400,7 @@ export function createTownStore(storage = globalThis.localStorage) {
       for (const route of next.region) {
         route.auto = false;
         route.supply.enabled = false;
+        route.plan = { enabled: false, key: null, elapsed: 0 };
       }
       next.world.society.permit = null;
       next.world.society.ready = false;

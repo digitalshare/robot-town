@@ -55,6 +55,15 @@ In **Economy → Regions**, develop a mapped site to welcome the first operator.
 - **View interior** opens a live 3D cutaway. Select a WR number to inspect the robot's origin, berth, occupation and activity. Residents take staggered 60-second shifts, moving between charging bays, work consoles and the commons. Use **Leave interior** to restore the buildings or **Town center** to return home.
 - Regional residents never consume town housing, join the crew or vote in council elections. Legacy districts start with one resident per original bed. Identities, workshop status and shift progress survive reloads and transfers. Population changes pause while away.
 
+## City planning
+
+Open **Economy → Regions** and select a developed site. The **City planner** explains which expansion would help and shows the cost. Automatic construction starts off. Enabling it authorizes just that site to build its dormitory and workshop once each, for at most 70 credits, 7 alloy and 1 good in total. Stage upgrades still require a manual order.
+
+- When jobs outnumber beds, the planner prioritizes housing. With openings and spare beds, it waits for arrivals. When jobs are full or residents need work, it proposes a workshop. Closing a workshop suspends planning.
+- Each project needs 20 active seconds. The planner pauses whenever the build would leave town with less than 40 credits, 4 alloy or 1 good. Materials are charged only at completion. Simultaneous plans check the shared balance in map order.
+- **Stop automatic construction** cancels progress without charge. Building manually still works. Changing the recommended project resets its timer. After both expansions, planning ends automatically.
+- Local reloads resume approved plans. Construction pauses offline. Imported towns keep completed projects and clear automatic construction permission and progress.
+
 ## Regional supply network
 
 Under **Economy → Regions → Supply network**, use **Auto-send** on each developed link. All three links together keep the mills supplied. Regional transfers run independently of paid trains. Automatic dispatch uses no town resources and earns no freight trips.
@@ -140,6 +149,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 
 ## Development checks
 
+- `npm run verify:planning` covers demand, competing plans, reserves, cancellation, manual overrides, reloads and import safety.
 - `npm run verify:supply` checks supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
