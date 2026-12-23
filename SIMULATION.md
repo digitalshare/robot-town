@@ -153,7 +153,15 @@ Send two spare service kits during the warning to prevent disruption, or during 
 
 After dispatch, choose **View response team** to see two robots deliver kits, service the platform and leave. This 16-second animation resumes on reload. Service returns immediately when you dispatch the kits, and the crew finishes even if you turn off future incidents.
 
-After a response or natural recovery, 120 seconds of active play separate the incident from the next warning. Hazards alternate and rotate through developed sites in map order. **Stop future emergencies** lets a current warning or incident finish and pauses the interval before the next warning. Reloading resumes the schedule. Importing a town disables future incidents while preserving any current one. Emergencies start disabled on new and older towns.
+After a response or natural recovery, the next scheduled warning comes after 120 seconds of active play. Scheduled hazards alternate and rotate through developed sites in map order. A cascade can cause an earlier warning. **Stop future emergencies** lets a current warning or incident finish and pauses the interval before the next warning. Reloading resumes the schedule. Importing a town disables future incidents while preserving any current one. Emergencies start disabled on new and older towns.
+
+### Cascades and evacuation
+
+During a regional emergency, check **Economy → Regions** for the name of any settlement at risk downstream. If the outage ends naturally, the same hazard spreads along an active auto-send or barter link when the destination has no inputs and no cargo is on its way. The destination receives a fresh 20-second warning. This secondary incident cannot spread again. Dispatching a response, replenishing the destination, evacuating the affected settlement or stopping future emergencies prevents the cascade.
+
+Choose **Evacuate to sheltered bays** during a warning or outage to send everyone at the affected site to their assigned berths. The mill, gatherings and migration pause until the incident ends. Residents keep their jobs, homes and relationships. Routine kit service, trains and airborne cargo continue. You can still send a response to end the evacuation early. Residents resume their routines automatically at the all-clear.
+
+Open **Disaster history** to see the last 12 resolved incidents, newest first. The totals cover those records only. Each entry shows outage seconds, how many residents sheltered, where a cascade started and which settlement supplied kits. A response during the warning records zero outage seconds. The dashboard retains records across saves and imports. Older saves start with no detailed history.
 
 ### Emergency preparedness
 
@@ -274,6 +282,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:supply` checks barter, joint depots, supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
+- `npm run verify:cascade-view` checks a downstream warning, evacuation, dispatch and the history dashboard in Chromium.
 - `npm run verify:preparedness-view` checks station construction, upgrades, policy selection and automatic response in Chromium.
 - `npm run verify:emergencies` checks hazard rotation, supply timing, stock protection, response permissions and saves.
 - `npm run verify:emergencies-view` checks alerts, camera focus, partner dispatch, the response team and opt-out in Chromium. Add `-- --storm` or `-- --quake` to capture an impact.

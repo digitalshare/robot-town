@@ -1,4 +1,4 @@
-# Robot Town handoff — Phase 20 in progress
+# Robot Town handoff through Phase 20
 
 Start with [the simulation guide](SIMULATION.md) for controls, economy rules, save behavior, test coverage and Blender export commands. The app runs in a browser with Three.js, Rapier and Web Audio. Generated geometry is tracked. Blender is optional for normal development.
 
@@ -85,3 +85,7 @@ Use `npm run verify:emergencies-view -- --storm` and `npm run verify:emergencies
 Response stations and backup systems are available under **Economy → Regions → Emergency preparedness**. Each route stores `preparedness.level` and `preparedness.policy`. Purchases use the planner reserve check and appear on the south platform in `construction.js`. Loading older towns defaults to manual dispatch. Imports retain upgrades and clear automatic permissions.
 
 At the warning boundary, `advanceEmergency` checks local and partner surplus after service and routine aid. Both sites must opt into shared dispatch. Automatic and manual responses use the same transaction. Run `npm run verify:emergencies` and `npm run verify:preparedness-view` for policy, funding, save and browser checks. The latter captures `shots/preparedness.png`.
+
+Cascades follow the directed mill links in `src/town/mills.js`. `recover` records the outcome before issuing a secondary warning. A secondary incident cannot propagate. A sheltered settlement keeps residents in place and pauses milling and the resident clock while supply service continues. Split long ticks at the warning and impact boundaries so returning residents resume at the correct time.
+
+**Economy → Regions → Disaster history** summarizes the 12 latest resolved incidents. Run `npm run verify:emergencies` and `npm run verify:cascade-view` to check cascade limits, evacuation, history retention and `shots/disaster-history.png`.

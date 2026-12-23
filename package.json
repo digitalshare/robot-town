@@ -21,6 +21,7 @@
     "verify:missions": "node scripts/verify-missions.mjs",
     "verify:region": "node scripts/verify-region.mjs",
     "verify:population": "node scripts/verify-population.mjs",
+    "verify:cascade-view": "node scripts/verify-cascade-view.mjs",
     "verify:preparedness-view": "node scripts/verify-preparedness-view.mjs",
     "verify:emergencies": "node scripts/verify-emergencies.mjs",
     "verify:emergencies-view": "node scripts/verify-emergencies-view.mjs",

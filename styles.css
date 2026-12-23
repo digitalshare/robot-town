@@ -1362,3 +1362,9 @@ select.object-field__input optgroup {
 
 #rail-readiness > div { border-top: 1px solid #345a68; padding-top: 10px; margin-top: 10px; }
 #rail-readiness select { width: 100%; margin: 4px 0; }
+
+#rail-emergencies #rail-risk { color: #ffcf91; }
+.disaster-totals { display: grid; grid-template-columns: repeat(3, 1fr); margin: 8px 0; text-align: center; }
+.disaster-totals strong { display: block; font-size: 16px; }
+.disaster-totals span { font-size: 11px; color: #adc7d3; }
+.disaster-entry { border-top: 1px solid #345a68; padding: 9px 0 4px; }

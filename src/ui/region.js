@@ -52,7 +52,7 @@ export function setupRegion(store, railway, locate) {
       health.textContent = r.level ? r.residents.length + (r.residents.length === 1 ? ' bot · ' : ' bots · ') + satisfaction(r) + '% satisfied' : 'Offline';
       if (!r.level) return;
       const capacity = storageLimit(r);
-      const production = affected(routes, i, 'quake') ? 'Tremor · mill paused' : !s.input ? 'Needs ' + input : s.output === capacity ? 'Warehouse full' :
+      const production = r.sheltered ? 'Evacuation · mill paused' : affected(routes, i, 'quake') ? 'Tremor · mill paused' : !s.input ? 'Needs ' + input : s.output === capacity ? 'Warehouse full' :
         'Next batch in ' + Math.ceil(batchTime - s.progress) + 's';
       inventory.textContent = s.input + '/' + capacity + ' ' + input + ' → ' + s.output + '/' + capacity +
         ' ' + output + ' · ' + production;
@@ -246,7 +246,7 @@ export function setupRegion(store, railway, locate) {
     const n = c.households.length;
     find('households').textContent = n + (n === 1 ? ' household' : ' households') + ' · ' + satisfaction(r) + '% satisfied';
     const countdown = Math.ceil((gatheringTime - r.time + 60) % 60);
-    const event = r.residents.length < 2 ? 'Needs two residents' :
+    const event = r.sheltered ? 'Gatherings paused' : r.residents.length < 2 ? 'Needs two residents' :
       gatheringWeight(r) === 1 ? 'Gathering in the commons' : 'Next gathering in ' + countdown + 's';
     const celebrating = festivalActive(r);
     find('gathering').textContent = (celebrating ? 'Lantern festival' : event) + ' · ' + c.meetings + ' held';
@@ -292,7 +292,8 @@ export function setupRegion(store, railway, locate) {
     const needs = [];
     if (demand) needs.push('Beds needed: ' + demand);
     if (seeking) needs.push('Seeking work: ' + seeking);
-    if (openings) needs.push('Next arrival in ' + Math.ceil(moveInterval - r.time % moveInterval) + 's');
+    if (r.sheltered) needs.push('Migration paused');
+    else if (openings) needs.push('Next arrival in ' + Math.ceil(moveInterval - r.time % moveInterval) + 's');
     find('demand').textContent = needs.join(' · ') || (r.workshop && !r.closed ? 'All jobs filled' : 'All workers housed · Add jobs to attract residents');
     for (const [key, project] of Object.entries(projects)) {
       const button = find(key);

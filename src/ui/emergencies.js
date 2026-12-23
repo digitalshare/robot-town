@@ -1,8 +1,39 @@
-import { canRespond, hazards, incidentActive, responseCost, facilities, policies, impactSeconds, automaticDonor } from '../town/emergencies.js';
+import { cascadeTarget, canRespond, hazards, incidentActive, responseCost, facilities, policies, impactSeconds, automaticDonor } from '../town/emergencies.js';
 import { pact, surplus } from '../town/diplomacy.js';
 import { fundingGap } from '../town/planning.js';
 import { describe, lines } from '../town/region.js';
 import { el } from './dom.js';
+
+function setupHistory(find, render) {
+  const panel = find('history'), toggle = find('history-toggle');
+  toggle.onclick = () => {
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute('aria-expanded', String(!panel.hidden));
+    render();
+  };
+  let latest;
+  return history => {
+    if (panel.hidden || latest === history[0] && panel.childElementCount) return;
+    latest = history[0];
+    const metric = (label, value) => el('div', {}, el('strong', { text: value }), el('span', { text: label }));
+    const totals = el('div', { className: 'disaster-totals' },
+      metric('Responses', history.filter(h => h.donor !== null).length),
+      metric('Cascades', history.filter(h => h.source !== null).length),
+      metric('Outages', history.reduce((n, h) => n + h.outage, 0) + 's'));
+    const rows = history.map(h => {
+      const action = h.donor === null ? 'Natural recovery' :
+        (h.automatic ? 'Automatic' : 'Manual') + ' · 2 kits from ' + lines[h.donor].name;
+      const row = el('div', { className: 'disaster-entry' },
+        el('b', { text: '#' + h.id + ' · ' + lines[h.site].name + ' · ' + hazards[h.kind].name }),
+        el('p', { text: action }),
+        el('p', { text: h.outage + 's outage · ' + h.evacuated + ' sheltered' }));
+      if (h.source !== null) row.append(el('p', { text: 'Cascade from ' + lines[h.source].name }));
+      return row;
+    });
+    panel.replaceChildren(el('p', { text: latest ? 'Last ' + history.length + ' resolved · Up to 12 shown' :
+      'Resolved incidents will appear here.' }), totals, ...rows);
+  };
+}
 
 export function setupEmergencies(find, railway, store, render) {
   const panel = find('emergencies'), title = find('hazard'), toggle = find('hazards');
@@ -49,6 +80,12 @@ export function setupEmergencies(find, railway, store, render) {
       build.disabled = !!missing || store.conflict;
     };
   });
+  const renderHistory = setupHistory(find, render);
+  const evacuate = find('evacuate'), risk = find('risk');
+  evacuate.onclick = () => {
+    railway.evacuate(Number(evacuate.dataset.incident));
+    render();
+  };
   const donors = lines.map((line, i) => {
     const button = el('button', { onclick: () => {
       railway.dispatchResponse(i, Number(button.dataset.incident));
@@ -68,6 +105,18 @@ export function setupEmergencies(find, railway, store, render) {
     panel.hidden = !routes.some(r => r.level);
     if (panel.hidden) return;
     const active = incidentActive(e);
+    renderHistory(e.history);
+    risk.hidden = !active;
+    evacuate.hidden = !active || routes[e.site].sheltered;
+    if (active) {
+      const r = routes[e.site], next = cascadeTarget(routes);
+      evacuate.dataset.incident = e.incidents;
+      evacuate.disabled = store.conflict;
+      const origin = e.source !== null ? 'Cascade from ' + lines[e.source].name + '. ' : '';
+      risk.textContent = origin + (r.sheltered ? r.residents.length + ' sheltered · Mill paused until all-clear.' :
+        (next !== null ? 'Cascade risk at ' + lines[next].name + '. ' : '') +
+        'Evacuation pauses the mill and resident activity until all-clear and prevents spread.');
+    }
     const seconds = Math.ceil(e.remaining) + 's';
     find('incident').hidden = !active && !e.team;
     find('incident').textContent = active ? 'View incident' : 'View response team · ' + Math.ceil(e.team) + 's';

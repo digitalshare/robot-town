@@ -1,3 +1,4 @@
+import { routine } from '../src/town/population.js';
 import { Group } from 'three';
 import { createRailway } from '../src/town/railway.js';
 import assert from 'node:assert/strict';
@@ -278,3 +279,88 @@ assert.deepEqual(readiness(0), shared);
 assert.equal(mill(0).kits, 8);
 assert.equal(event().phase, 'impact');
 console.log('PASS shared donor selection, tick equivalence and conflicting saves');
+
+// A connected empty mill receives one warning. No secondary chain or
+// automatic second response can occur, including across reloads.
+const linked = { level: 1, supply: { input: 0, enabled: true } };
+start(linked, linked, linked);
+rail.toggleEmergencies();
+rail.tick(65);
+assert.equal(event().source, 0);
+assert.equal(event().site, 1);
+assert.equal(event().remaining, 20);
+assert.equal(event().kind, 'storm');
+assert.equal(event().history[0].outage, 45);
+reload();
+rail.evacuate(1);
+assert.equal(rail.get()[1].sheltered, false);
+rail.tick(65);
+assert.equal(event().phase, 'recovery');
+assert.equal(event().history.length, 2);
+assert.equal(event().history[0].source, 0);
+assert.equal(event().history[0].donor, null);
+assert.equal(event().incidents, 2);
+rail.tick(120);
+assert.equal(event().site, 2);
+assert.equal(event().source, null);
+assert.equal(event().kind, 'quake');
+
+// A delivery in transit protects the destination even if the shipment
+// hasn't landed by the all-clear. Stopping hazards also suppresses spread.
+for (const guard of ['transit', 'disabled', 'stock', 'manual']) {
+  start(linked, empty);
+  rail.toggleEmergencies();
+  rail.tick(61);
+  if (guard === 'transit') mill(0).transit = 8;
+  if (guard === 'disabled') rail.toggleEmergencies();
+  if (guard === 'stock') mill(1).input = 1;
+  if (guard === 'manual') rail.dispatchResponse(0, 1);
+  rail.tick(4);
+  assert.equal(event().phase, 'recovery');
+  assert.equal(event().history[0].outage, guard === 'manual' ? 41 : 45);
+}
+
+// Shelter pauses movement, gatherings and milling. Existing household
+// membership, kit service and resident identities survive the all-clear.
+start({ ...linked, level: 2, trips: 2, time: 29, supply: { enabled: true, input: 1, service: 50 },
+  community: { households: [[1, 2]], bonds: [{ a: 1, b: 2, points: 5 }] } }, empty);
+const people = structuredClone(rail.get()[0].residents);
+const social = structuredClone(rail.get()[0].community);
+rail.toggleEmergencies();
+rail.evacuate(1);
+assert.equal(routine(rail.get()[0], 0).action, 'Sheltering');
+rail.tick(21);
+town.save();
+reload();
+assert.ok(rail.get()[0].sheltered);
+assert.equal(mill(0).progress, 0);
+assert.ok(mill(0).kits < 8);
+rail.tick(44);
+assert.equal(event().phase, 'recovery');
+assert.equal(rail.get()[0].sheltered, false);
+assert.equal(event().history[0].evacuated, people.length);
+assert.deepEqual(rail.get()[0].residents, people);
+assert.deepEqual(rail.get()[0].community, social);
+rail.tick(2);
+assert.equal(mill(0).progress, 2);
+assert.notEqual(routine(rail.get()[0], 0).action, 'Sheltering');
+
+start(partner);
+rail.toggleEmergencies();
+rail.tick(20);
+assert.equal(event().history[0].automatic, true);
+assert.equal(event().history[0].donor, 0);
+assert.equal(event().history[0].outage, 0);
+start(linked, linked, linked);
+rail.toggleEmergencies();
+const long = structuredClone(rail.get());
+advanceSupply(long, 1800);
+for (let t = 0; t < 1800; t++) advanceSupply(rail.get(), 1);
+assert.deepEqual(rail.get(), long);
+assert.equal(event().history.length, 12);
+const history = structuredClone(event().history);
+town.prepareImport(town.exportTown())();
+reload();
+assert.deepEqual(event().history, history);
+assert.equal(event().enabled, false);
+console.log('PASS single-hop cascades, prevention, shelter, identity, history retention and imports');

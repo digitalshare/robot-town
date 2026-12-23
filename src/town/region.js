@@ -1,4 +1,4 @@
-import { restoreEmergency, toggleHazards, respond, hazards, facilities, policies, preparednessState } from './emergencies.js';
+import { incidentActive, restoreEmergency, toggleHazards, respond, hazards, facilities, policies, preparednessState } from './emergencies.js';
 import { restoreCouncil, resolution } from './regionalCouncil.js';
 import { restoreDiplomacy, talksSeconds, termSeconds, disputed, mediationSeconds } from './diplomacy.js';
 import { restoreCommunities, gather, gatheringTime, festivalDue } from './community.js';
@@ -45,6 +45,7 @@ export function regionState(raw, missions) {
   restoreCommunities(routes, raw);
   routes.forEach((r, i) => {
     for (const key of Object.keys(works)) r[key] = !!r.level && raw?.[i]?.[key] === true;
+    r.sheltered = raw?.[i]?.sheltered === true;
     r.preparedness = preparednessState(r, raw?.[i]?.preparedness);
     r.development = developmentState(r, raw?.[i]?.development);
   });
@@ -293,6 +294,12 @@ export function createRegion(store) {
   function logDispatch(e, donor) {
     store.economy.record(lines[e.site].name + ' · ' + hazards[e.kind].name + ' · Auto response · 2 kits from ' + lines[donor].name);
   }
+  function evacuate(incident) {
+    const routes = get(), e = routes[0].emergency;
+    if (store.conflict || !incidentActive(e) || incident !== e.incidents || routes[e.site].sheltered) return;
+    routes[e.site].sheltered = true;
+    save(lines[e.site].name + ' · Residents evacuated to sheltered bays');
+  }
   function toggleEmergencies() {
     if (store.conflict) return;
     toggleHazards(get());
@@ -312,6 +319,16 @@ export function createRegion(store) {
   }
   let nextCheck = 0;
   function tick(dt) {
+    // An evacuation can end at either the warning or the impact boundary.
+    const routes = get(), e = routes[0].emergency;
+    while (dt > 0 && routes[e.site]?.sheltered) {
+      const step = Math.min(dt, e.remaining);
+      advance(step, e.site);
+      dt -= step;
+    }
+    if (dt > 0) advance(dt);
+  }
+  function advance(dt, sheltered = -1) {
     nextCheck -= dt;
     const dispatch = nextCheck <= 0;
     if (dispatch) nextCheck = 1;
@@ -328,7 +345,7 @@ export function createRegion(store) {
         r.progress = r.stock === r.level ? 0 : Math.max(0, progress - produced);
       }
       // Process arrivals and gatherings in clock order even on long ticks.
-      const time = r.time + dt;
+      const time = r.time + (i === sheltered ? 0 : dt);
       let arrivalAt = (Math.floor(r.time / moveInterval) + 1) * moveInterval;
       let meetingAt = r.time < gatheringTime ? gatheringTime : gatheringTime + cycle;
       r.time = time % cycle;
@@ -339,7 +356,7 @@ export function createRegion(store) {
           continue;
         }
         arrivalAt += moveInterval;
-        const arrival = settle(routes, i);
+        const arrival = settle(routes, i, sheltered);
         if (!arrival) continue;
         const source = lines[arrival.from]?.name || 'Frontier';
         changed = true;
@@ -375,5 +392,5 @@ export function createRegion(store) {
     }
     if (changed) save();
   }
-  return { get, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
+  return { get, evacuate, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
 }

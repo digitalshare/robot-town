@@ -1,14 +1,11 @@
+import { mills } from './mills.js';
 import { advanceEmergency, affected, incidentActive } from './emergencies.js';
 import { advanceCouncil } from './regionalCouncil.js';
 import { advanceDiplomacy, requestAid, reviewProposals, surplus } from './diplomacy.js';
 import { kitDemand } from './community.js';
 // Regional industry has its own warehouses and short-haul service.
 // Nothing here debits the town or changes a paid train's manifest.
-export const mills = [
-  { input: 'power', output: 'alloy', to: 1 },
-  { input: 'alloy', output: 'goods', to: 2 },
-  { input: 'goods', output: 'power', to: 0 },
-];
+export { mills } from './mills.js';
 export const batchTime = 30;
 export const haulTime = 12;
 export const expressTime = 8;
@@ -134,7 +131,7 @@ export function advanceSupply(routes, dt, onDispatch) {
       }
       if (s.building) step = Math.min(step, s.building);
       if (s.transit) step = Math.min(step, s.transit);
-      if (r !== paused && s.input && s.output < storageLimit(r)) step = Math.min(step, batchTime - s.progress);
+      if (!r.sheltered && r !== paused && s.input && s.output < storageLimit(r)) step = Math.min(step, batchTime - s.progress);
     }
     for (const r of routes) {
       if (!r.level) continue;
@@ -147,7 +144,7 @@ export function advanceSupply(routes, dt, onDispatch) {
           changed = true;
         }
       }
-      if (r !== paused && s.input && s.output < storageLimit(r)) {
+      if (!r.sheltered && r !== paused && s.input && s.output < storageLimit(r)) {
         s.progress += step;
         if (s.progress >= batchTime - 1e-8) {
           s.progress = 0;
