@@ -77,3 +77,7 @@ Phase 19 merged at `1ba5143`. On `phase-20-emergencies`, build a regional outpos
 `src/town/emergencies.js` stores a shared schedule on route zero. `advanceSupply` splits ticks at phase boundaries. Keep paid trains, airborne cargo and local service running. `dispatchResponse` checks the incident number, live treaty and surplus before saving the debit and recovery together. Imports disable future incidents. The alert and controls live in `src/ui/economy.js` and `src/ui/emergencies.js`.
 
 Run `npm run verify:emergencies`, `npm run verify:emergencies-view` and `npm run verify:supply`. The browser check captures `shots/emergency.png`.
+
+`src/town/emergencyScene.js` creates a shared exterior effect group on the first visible incident or deployment. The railway updates it from simulation time. `emergency.team` tracks seconds left in the 16-second response animation independently of the hazard schedule. Keep kit debits and service recovery in the dispatch transaction. Viewing the incident or the team selects the affected settlement and exits any interior.
+
+Use `npm run verify:emergencies-view -- --storm` and `npm run verify:emergencies-view -- --quake` to capture `shots/storm.png` and `shots/quake.png`. The default scenario also captures `shots/response-team.png`.

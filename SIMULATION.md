@@ -142,12 +142,16 @@ Use **View site** to watch scaffolds, moving hoists and rising walls on the exte
 
 Build an outpost, open **Economy → Regions** and choose **Enable emergencies**. The first dust storm warning starts immediately. The Economy button shows the countdown even when the panel is closed. The regional panel names the affected settlement and available responders.
 
+Choose **View incident** to leave an interior and center the map on the affected site. A pulsing yellow diamond marks a warning. It turns red at impact. Dust sweeps across the platform during storms. Tremors shake the platform and scatter debris. These effects stay outside settlement interiors.
+
 Each incident gives 20 seconds of warning. Without a response, disruption lasts 45 seconds.
 
 - A dust storm grounds new outbound cargo drones at one site. Airborne drones finish their flights.
 - A tremor pauses one mill. The current batch resumes at the same point when service returns.
 
 Send two spare service kits during the warning to prevent disruption, or during the incident to restore service immediately. The affected settlement or a partner with an active mutual-aid agreement can respond. Each keeps its normal service reserve, including the extra kit held under a Loyal delegate. No town credits or train cargo are spent.
+
+After dispatch, choose **View response team** to see two robots deliver kits, service the platform and leave. This 16-second animation resumes on reload. Service returns immediately when you dispatch the kits, and the crew finishes even if you turn off future incidents.
 
 After a response or natural recovery, 120 seconds of active play separate the incident from the next warning. Hazards alternate and rotate through developed sites in map order. **Stop future emergencies** lets a current warning or incident finish and pauses the interval before the next warning. Reloading resumes the schedule. Importing a town disables future incidents while preserving any current one. Emergencies start disabled on new and older towns.
 
@@ -256,7 +260,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
 - `npm run verify:emergencies` checks hazard rotation, supply timing, stock protection, response permissions and saves.
-- `npm run verify:emergencies-view` checks alerts, partner dispatch and opt-out in Chromium.
+- `npm run verify:emergencies-view` checks alerts, camera focus, partner dispatch, the response team and opt-out in Chromium. Add `-- --storm` or `-- --quake` to capture an impact.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.
 - `npm run verify:missions` checks exploration, rescue flights, recruitment, resource rewards, cooldowns, save recovery and automatic dispatch.
 - `npm run verify:audio` uses Chromium to render stereo audio offline and check panning, silence, machine shutdown, footsteps, rain and music.

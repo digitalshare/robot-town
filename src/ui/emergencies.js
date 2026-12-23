@@ -27,6 +27,8 @@ export function setupEmergencies(find, railway, store, render) {
     if (panel.hidden) return;
     const active = incidentActive(e);
     const seconds = Math.ceil(e.remaining) + 's';
+    find('incident').hidden = !active && !e.team;
+    find('incident').textContent = active ? 'View incident' : 'View response team · ' + Math.ceil(e.team) + 's';
     panel.dataset.phase = e.phase || 'off';
     title.textContent = active ? lines[e.site].name + ' · ' + hazards[e.kind].name :
       e.enabled ? 'Next warning in ' + seconds : 'Regional emergencies';
@@ -36,7 +38,8 @@ export function setupEmergencies(find, railway, store, render) {
         'Impact in ' + seconds + ' · ' + (e.kind === 'storm' ? 'Drone launches' : 'Mill production') + ' will pause for 45s') +
         '. Send two spare kits to ' + (effect ? 'restore service.' : 'prevent disruption.');
     } else {
-      info.textContent = e.enabled ? 'Service restored. Stock spare kits for the next response.' :
+      info.textContent = e.team ? 'Response team servicing ' + lines[e.site].name + '. Normal operations restored.' :
+        e.enabled ? 'Service restored. Stock spare kits for the next response.' :
         'Optional dust storms and tremors can interrupt supply. Each gives 20s of warning.';
     }
     toggle.textContent = e.enabled ? 'Stop future emergencies' : 'Enable emergencies';

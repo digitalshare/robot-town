@@ -6,6 +6,7 @@ export const hazards = {
 };
 const durations = { warning: 20, impact: 45, recovery: 120 };
 export const responseCost = 2;
+export const responseSeconds = 16;
 
 // One shared clock. Rotate through developed sites without relying on wall time.
 export function restoreEmergency(routes, raw) {
@@ -16,6 +17,8 @@ export function restoreEmergency(routes, raw) {
     (raw.kind === 'storm' || raw.kind === 'quake');
   const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
   return {
+    team: valid && raw.phase === 'recovery' && raw.responses > 0 && Number.isFinite(raw.team) &&
+      raw.team > 0 && raw.team <= responseSeconds ? raw.team : 0,
     enabled: valid && raw.enabled === true,
     site: valid ? site : null,
     kind: valid ? raw.kind : null,
@@ -32,6 +35,7 @@ function warn(routes) {
     const i = ((e.site ?? -1) + offset) % routes.length;
     if (!routes[i].level) continue;
     e.site = i;
+    e.team = 0;
     e.kind = e.kind === 'storm' ? 'quake' : 'storm';
     e.incidents++;
     e.phase = 'warning';
@@ -63,9 +67,13 @@ function recover(e) {
 
 export function advanceEmergency(routes, dt) {
   const e = routes[0].emergency;
-  if (!e.enabled && !incidentActive(e)) return false;
+  // Deployment is cosmetic. It finishes even if future incidents are off.
+  const deployed = e.team > 0;
+  e.team = Math.max(0, e.team - dt);
+  const departed = deployed && !e.team;
+  if (!e.enabled && !incidentActive(e)) return departed;
   e.remaining -= dt;
-  if (e.remaining > 1e-8) return false;
+  if (e.remaining > 1e-8) return departed;
   if (e.phase === 'recovery') warn(routes);
   else if (e.phase === 'warning') {
     e.phase = 'impact';
@@ -85,6 +93,7 @@ export function respond(routes, donor, incident) {
   if (incident !== e.incidents || !canRespond(routes, donor)) return false;
   routes[donor].supply.kits -= responseCost;
   e.responses++;
+  e.team = responseSeconds;
   recover(e);
   return true;
 }

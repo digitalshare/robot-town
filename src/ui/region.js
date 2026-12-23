@@ -158,6 +158,16 @@ export function setupRegion(store, railway, locate) {
     upgrades.textContent = d.upgrades ? 'Stop stage upgrades' : 'Auto-upgrade through trade hub';
   }
   let chosen = false;
+  find('incident').onclick = () => {
+    const e = railway.get()[0].emergency;
+    if (e.site === null) return;
+    chosen = true;
+    select.selectedIndex = e.site;
+    railway.visit(-1);
+    const line = lines[e.site];
+    locate(line.x - 8, line.z + 2, Math.min(5, 3.4 * innerWidth / innerHeight), 11);
+    render();
+  };
   select.onchange = () => {
     chosen = true;
     message.textContent = '';
