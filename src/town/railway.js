@@ -1,3 +1,5 @@
+import { emergencyScene } from './emergencyScene.js';
+import { incidentActive } from './emergencies.js';
 import { lanterns } from './lanterns.js';
 import { festivalActive, gatheringWeight } from './community.js';
 import { buildDistrict, constructionKey } from './construction.js';
@@ -155,6 +157,7 @@ export function createRailway(store, parent) {
     return drone;
   });
   const stations = [];
+  let showEmergency;
   let interior = -1, selected = null;
   const marker = cyl(.17, 0, .34, MAT.cyanSoft, 4, 0, 0, 0);
   marker.visible = false;
@@ -166,6 +169,9 @@ export function createRailway(store, parent) {
   }
   function update(dt = 0) {
     marker.visible = false;
+    const e = region.get()[0].emergency;
+    if (incidentActive(e) || e.team) showEmergency ??= emergencyScene(root, lines, height);
+    showEmergency?.(e, interior, dt);
     region.get().forEach((r, i) => {
       const train = trains[i];
       const inside = interior === i;
@@ -192,6 +198,8 @@ export function createRailway(store, parent) {
         });
         stations[i] = { group, residents, layout, lights: inside ? lanterns(group, lines[i].x) : null };
       }
+      const shaking = interior < 0 && e.site === i && e.phase === 'impact' && e.kind === 'quake';
+      stations[i].group.position.x = shaking ? .065 * Math.sin(e.remaining * 26) : 0;
       stations[i].group.userData.updateSites?.(r);
       train.update(r);
       freight[i].update(r.supply.transit, r.supply.duration);

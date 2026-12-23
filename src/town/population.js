@@ -63,15 +63,15 @@ export function satisfaction(r) {
     (seeking ? 0 : 15) + (r.supply.batches >= civicTarget ? 10 : 0));
 }
 
-export function settle(routes, i) {
+export function settle(routes, i, sheltered = -1) {
   const r = routes[i];
-  if (!census(r).openings) return;
+  if (r.sheltered || !census(r).openings) return;
   // Job seekers and emergency moves retain priority. Voluntary moves
   // require a stronger connection away than at home and no housemate.
   const destination = new Set(r.residents.map(bot => bot.id));
   const candidates = [];
   for (const other of routes) {
-    if (other === r || other.residents.length < 2) continue;
+    if (other === r || other.sheltered || other === routes[sheltered] || other.residents.length < 2) continue;
     const { employed, seeking } = census(other);
     const hardship = (!other.supply.input || other.supply.unserved) &&
       r.supply.input && satisfaction(r) >= satisfaction(other) + 30;
@@ -107,6 +107,7 @@ export function residentName(bot) {
 // Each bot follows a staggered loop between its berth, shift and the concourse.
 // Both the platform and interior use this same saved simulation clock.
 export function routine(r, slot) {
+  if (r.sheltered) return { room: 'home', action: 'Sheltering', position: 0 };
   const weight = gatheringWeight(r);
   const task = shift(r, slot);
   if (!weight) return task;

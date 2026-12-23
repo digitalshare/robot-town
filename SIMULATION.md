@@ -138,6 +138,46 @@ Open **Regional infrastructure** for a ranked list of projects. Busy rail lines 
 
 Use **View site** to watch scaffolds, moving hoists and rising walls on the exterior platform. Local expansions, public works and stage upgrades can progress together. Each takes 20 active seconds and uses the same town reserves. At a single site, local expansions check funds first, followed by public works and stage upgrades. Completed projects survive imports. All three permissions start off in older saves and are cleared on import.
 
+## Regional emergencies
+
+Build an outpost, open **Economy → Regions** and choose **Enable emergencies**. The first dust storm warning starts immediately. The Economy button shows the countdown even when the panel is closed. The regional panel names the affected settlement and available responders.
+
+Choose **View incident** to leave an interior and center the map on the affected site. A pulsing yellow diamond marks a warning. It turns red at impact. Dust sweeps across the platform during storms. Tremors shake the platform and scatter debris. These effects stay outside settlement interiors.
+
+Each incident gives 20 seconds of warning. Without a response, disruption lasts 45 seconds by default.
+
+- A dust storm grounds new outbound cargo drones at one site. Airborne drones finish their flights.
+- A tremor pauses one mill. The current batch resumes at the same point when service returns.
+
+Send two spare service kits during the warning to prevent disruption, or during the incident to restore service immediately. The affected settlement or a partner with an active mutual-aid agreement can respond. Each keeps its normal service reserve, including the extra kit held under a Loyal delegate. No town credits or train cargo are spent.
+
+After dispatch, choose **View response team** to see two robots deliver kits, service the platform and leave. This 16-second animation resumes on reload. Service returns immediately when you dispatch the kits, and the crew finishes even if you turn off future incidents.
+
+After a response or natural recovery, the next scheduled warning comes after 120 seconds of active play. Scheduled hazards alternate and rotate through developed sites in map order. A cascade can cause an earlier warning. **Stop future emergencies** lets a current warning or incident finish and pauses the interval before the next warning. Reloading resumes the schedule. Importing a town disables future incidents while preserving any current one. Emergencies start disabled on new and older towns.
+
+### Cascades and evacuation
+
+During a regional emergency, check **Economy → Regions** for the name of any settlement at risk downstream. If the outage ends naturally, the same hazard spreads along an active auto-send or barter link when the destination has no inputs and no cargo is on its way. The destination receives a fresh 20-second warning. This secondary incident cannot spread again. Dispatching a response, replenishing the destination, evacuating the affected settlement or stopping future emergencies prevents the cascade.
+
+Choose **Evacuate to sheltered bays** during a warning or outage to send everyone at the affected site to their assigned berths. The mill, gatherings and migration pause until the incident ends. Residents keep their jobs, homes and relationships. Routine kit service, trains and airborne cargo continue. You can still send a response to end the evacuation early. Residents resume their routines automatically at the all-clear.
+
+Open **Disaster history** to see the last 12 resolved incidents, newest first. The totals cover those records only. Each entry shows outage seconds, how many residents sheltered, where a cascade started and which settlement supplied kits. A response during the warning records zero outage seconds. The dashboard retains records across saves and imports. Older saves start with no detailed history.
+
+### Emergency preparedness
+
+Open **Economy → Regions → Emergency preparedness** after building an outpost. Each settlement can purchase two improvements in order. Payment and construction are immediate. Purchases must leave at least 40 credits, 4 alloy and 1 good.
+
+| Improvement | Cost | Effect |
+| --- | --- | --- |
+| Response station | 35 credits and 3 alloy | Adds a response bay and unlocks automatic dispatch |
+| Backup systems | 30 credits, 3 alloy and 1 good | Reduces the next storm or tremor outage from 45 to 20 seconds |
+
+Choose a response policy per station. **Manual** is the default. **Local only** authorizes the station to use two of its own spare kits. **Local and aid partners** also authorizes it to send or receive emergency kits through active mutual-aid agreements with other stations on that same setting.
+
+You can still send kits manually during the warning. When it ends, automatic dispatch checks reserves after resident service and routine aid. The affected settlement responds first if it can. Otherwise, the eligible partner with the largest surplus responds. The ledger identifies the supplier. If nobody can respond, you can still dispatch manually during the outage.
+
+Backup systems work under every policy. The outage length is set at impact. Installing backup systems during an outage leaves the current timer unchanged. Reloading keeps stations and policies. Importing keeps buildings and resets every policy to **Manual**.
+
 ## Regional supply network
 
 Under **Economy → Regions → Supply network**, use **Auto-send** on each developed link. All three links together keep the mills supplied. Regional transfers run independently of paid trains. Automatic dispatch uses no town resources and earns no freight trips.
@@ -242,6 +282,10 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:supply` checks barter, joint depots, supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
+- `npm run verify:cascade-view` checks a downstream warning, evacuation, dispatch and the history dashboard in Chromium.
+- `npm run verify:preparedness-view` checks station construction, upgrades, policy selection and automatic response in Chromium.
+- `npm run verify:emergencies` checks hazard rotation, supply timing, stock protection, response permissions and saves.
+- `npm run verify:emergencies-view` checks alerts, camera focus, partner dispatch, the response team and opt-out in Chromium. Add `-- --storm` or `-- --quake` to capture an impact.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.
 - `npm run verify:missions` checks exploration, rescue flights, recruitment, resource rewards, cooldowns, save recovery and automatic dispatch.
 - `npm run verify:audio` uses Chromium to render stereo audio offline and check panning, silence, machine shutdown, footsteps, rain and music.

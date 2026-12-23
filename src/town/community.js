@@ -133,6 +133,7 @@ export function gather(r) {
 
 // Blend the individual work routes into a meeting around the commons.
 export function gatheringWeight(r) {
+  if (r.sheltered) return 0;
   if (r.residents.length < 2) return 0;
   const distance = Math.abs(r.time - gatheringTime);
   return Math.max(0, Math.min(1, (10 - distance) / 4));

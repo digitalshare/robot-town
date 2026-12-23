@@ -19,6 +19,7 @@ function disposeGeometry(geometry) {
 export function disposeGroup(root) {
   if (!root) return null;
   for (const child of [...root.children]) disposeGroup(child);
+  if (root.isSprite) disposeMaterial(root.material);
   if (root.isMesh || root.isInstancedMesh || root.isLine || root.isPoints) {
     disposeGeometry(root.geometry);
     if (Array.isArray(root.material)) root.material.forEach(disposeMaterial);

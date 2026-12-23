@@ -1,3 +1,5 @@
+import { setupEmergencies } from './emergencies.js';
+import { affected } from '../town/emergencies.js';
 import { setupAssembly } from './assembly.js';
 import { contacts, mate, friendship, gatheringTime, gatheringWeight, personality, festivalDue, festivalActive, kitDemand } from '../town/community.js';
 import { buildTime, recommendation, reserve, shortfall, fundingGap, works, regionalPlan } from '../town/planning.js';
@@ -14,6 +16,7 @@ export function setupRegion(store, railway, locate) {
   const message = find('message');
   const index = () => select.selectedIndex;
   lines.forEach((_, i) => select.add(new Option('Signal 0' + (i + 1), i)));
+  const renderEmergencies = setupEmergencies(find, railway, store, render);
   const renderAssembly = setupAssembly(find, railway, store, render);
   const network = find('network'), flows = find('flows');
   network.onclick = () => {
@@ -49,7 +52,7 @@ export function setupRegion(store, railway, locate) {
       health.textContent = r.level ? r.residents.length + (r.residents.length === 1 ? ' bot · ' : ' bots · ') + satisfaction(r) + '% satisfied' : 'Offline';
       if (!r.level) return;
       const capacity = storageLimit(r);
-      const production = !s.input ? 'Needs ' + input : s.output === capacity ? 'Warehouse full' :
+      const production = r.sheltered ? 'Evacuation · mill paused' : affected(routes, i, 'quake') ? 'Tremor · mill paused' : !s.input ? 'Needs ' + input : s.output === capacity ? 'Warehouse full' :
         'Next batch in ' + Math.ceil(batchTime - s.progress) + 's';
       inventory.textContent = s.input + '/' + capacity + ' ' + input + ' → ' + s.output + '/' + capacity +
         ' ' + output + ' · ' + production;
@@ -155,6 +158,16 @@ export function setupRegion(store, railway, locate) {
     upgrades.textContent = d.upgrades ? 'Stop stage upgrades' : 'Auto-upgrade through trade hub';
   }
   let chosen = false;
+  find('incident').onclick = () => {
+    const e = railway.get()[0].emergency;
+    if (e.site === null) return;
+    chosen = true;
+    select.selectedIndex = e.site;
+    railway.visit(-1);
+    const line = lines[e.site];
+    locate(line.x - 8, line.z + 2, Math.min(5, 3.4 * innerWidth / innerHeight), 11);
+    render();
+  };
   select.onchange = () => {
     chosen = true;
     message.textContent = '';
@@ -233,7 +246,7 @@ export function setupRegion(store, railway, locate) {
     const n = c.households.length;
     find('households').textContent = n + (n === 1 ? ' household' : ' households') + ' · ' + satisfaction(r) + '% satisfied';
     const countdown = Math.ceil((gatheringTime - r.time + 60) % 60);
-    const event = r.residents.length < 2 ? 'Needs two residents' :
+    const event = r.sheltered ? 'Gatherings paused' : r.residents.length < 2 ? 'Needs two residents' :
       gatheringWeight(r) === 1 ? 'Gathering in the commons' : 'Next gathering in ' + countdown + 's';
     const celebrating = festivalActive(r);
     find('gathering').textContent = (celebrating ? 'Lantern festival' : event) + ' · ' + c.meetings + ' held';
@@ -279,7 +292,8 @@ export function setupRegion(store, railway, locate) {
     const needs = [];
     if (demand) needs.push('Beds needed: ' + demand);
     if (seeking) needs.push('Seeking work: ' + seeking);
-    if (openings) needs.push('Next arrival in ' + Math.ceil(moveInterval - r.time % moveInterval) + 's');
+    if (r.sheltered) needs.push('Migration paused');
+    else if (openings) needs.push('Next arrival in ' + Math.ceil(moveInterval - r.time % moveInterval) + 's');
     find('demand').textContent = needs.join(' · ') || (r.workshop && !r.closed ? 'All jobs filled' : 'All workers housed · Add jobs to attract residents');
     for (const [key, project] of Object.entries(projects)) {
       const button = find(key);
@@ -332,6 +346,7 @@ export function setupRegion(store, railway, locate) {
     if (panel.hidden) return;
     const routes = railway.get();
     const mapped = store.getState().missions.regions;
+    renderEmergencies(routes);
     renderAssembly(routes);
     if (!board.hidden) renderBoard(routes);
     if (!flows.hidden) cards.forEach(update => update(routes, mapped));
