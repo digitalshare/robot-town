@@ -1344,3 +1344,7 @@ select.object-field__input optgroup {
 
 #rail-mills .mill-link { border-top: 1px solid #345a68; margin-top: 10px; }
 #rail-mills .mill-link p { color: #9fe5d4; }
+
+#rail-council { background: #173541; border: 1px solid #5a9fad; border-radius: 10px; padding: 10px; }
+#rail-council strong { display: block; color: #89f0db; margin-top: 6px; }
+#rail-council p { margin: 5px 0; }

@@ -59,6 +59,16 @@ In **Economy → Regions**, develop a mapped site to welcome the first operator.
 
 Open **Economy → Regions → Regional assembly** to see each settlement's delegate, election result and available service kits. Every 180 seconds of simulation time, residents vote for their closest local friend or themselves if they have no local friend. The lowest resident ID breaks a tie. A settlement holds an immediate election if its delegate moves away.
 
+### Regional council
+
+With two or more developed sites, delegates vote every 60 seconds of active play. Each casts one vote for a specific project or relief request. The panel shows the last ballots and time to the next vote. A proposal needs more than half the votes. A split vote leaves the decision open until the next session.
+
+Delegates prioritize pending relief requests, then weigh housing and job shortages against warehouse loads and rail traffic. They favor local projects. Hosts favor dormitories, Loyal delegates favor warehouses and Adventurous delegates favor substations. If there is no eligible proposal, delegates abstain.
+
+A vote alone grants no permissions. **Build now** pays for the indicated dormitory or workshop immediately while protecting construction reserves. **Approve once** uses the regular infrastructure timer and charges at completion. **Approve relief talks** starts negotiations for the named pair. Approval is available once per session while the proposal remains eligible. You can still manage projects and aid directly. Reloading restores the latest ballots and countdown.
+
+### Mutual aid
+
 Develop two sites and select **Propose mutual aid**. After 15 seconds, delegates agree if either settlement has spare kits, the two share a friendship or they have exchanged aid before. You can cancel talks, retry a declined proposal or end an agreement at any time.
 
 If residents miss service after existing aid, their delegate can request help from one settlement with spare kits. Each kit delivered in either direction earns one trust point up to three. Delegates prefer the most trusted eligible partner, then the largest surplus. A pending count appears on **Regional assembly**. Select **Approve talks** to start the usual negotiation. A request alone never authorizes transfers.
@@ -213,6 +223,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 
 ## Development checks
 
+- `npm run verify:regional-council` checks quorum, voting, approvals, stale proposals and save recovery.
 - `npm run verify:diplomacy` checks elections, migration, talks, simultaneous service, reserves and save compatibility.
 - `npm run verify:assembly-view` checks the assembly controls and an automatic transfer in Chromium.
 - `npm run verify:community` checks meetings, friendships, household formation, migration and save recovery.

@@ -61,3 +61,7 @@ Delegates now request aid after missed service. Review proposals after all trans
 Barter agreements and joint depots live under **Economy → Regions → Supply network**. Each sending mill owns the record for its directed link. `src/town/supply.js` checks the buyer's kit reserve and settles payment at departure. `src/town/region.js` deducts both depot contributions together. Preserve the duration recorded at launch when drawing drones, including flights that span a depot opening. Imported towns retain funded construction and disable future barter.
 
 Run `npm run verify:supply` for reserve, timing, import and flight checks. Run `npm run verify:barter-view` for the controls and `shots/barter.png`.
+
+The regional council in `src/town/regionalCouncil.js` is separate from the town council. Its single saved clock and latest ballots live on route zero, even when that site is undeveloped. `advanceSupply` splits ticks at session boundaries and runs voting after local service and aid. `approveResolution` in `region.js` checks the session and current eligibility before calling the existing build, public works or negotiation transaction. Votes never authorize spending on their own.
+
+Run `npm run verify:regional-council` and `npm run verify:assembly-view`. The browser scenario captures `shots/regional-council.png` and approves a unanimous relief proposal.

@@ -25,6 +25,7 @@
     "verify:supply": "node scripts/verify-supply.mjs",
     "verify:planning": "node scripts/verify-planning.mjs",
     "verify:community": "node scripts/verify-community.mjs",
+    "verify:regional-council": "node scripts/verify-regional-council.mjs",
     "verify:diplomacy": "node scripts/verify-diplomacy.mjs",
     "verify:assembly-view": "node scripts/verify-assembly-view.mjs",
     "verify:community-view": "node scripts/verify-community-view.mjs",

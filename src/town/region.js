@@ -1,3 +1,4 @@
+import { restoreCouncil, resolution } from './regionalCouncil.js';
 import { restoreDiplomacy, talksSeconds, termSeconds } from './diplomacy.js';
 import { restoreCommunities, gather, gatheringTime, festivalDue } from './community.js';
 import { plannerState, advancePlan, developmentState, works, buildTime, fundingGap } from './planning.js';
@@ -48,6 +49,7 @@ export function regionState(raw, missions) {
   restoreSupply(routes, raw);
   restoreDiplomacy(routes, raw);
   routes.forEach((r, i) => { r.plan = plannerState(r, raw?.[i]?.plan); });
+  routes[0].council = restoreCouncil(routes, raw?.[0]?.council);
   return routes;
 }
 
@@ -142,6 +144,19 @@ export function createRegion(store) {
     if (!d.upgrades || !next || check(i, 'build') || fundingGap(next.cost, balance())) return;
     d.upgradeTime += upgradeSeconds;
     if (d.upgradeTime >= buildTime - 1e-8) build(i, r.level);
+  }
+  function approveResolution(round) {
+    const routes = get(), c = routes[0].council;
+    if (store.conflict || round !== c.round || c.approved) return;
+    const result = resolution(routes);
+    if (!result?.current) return;
+    const { key, i, j } = result.motion;
+    if (projects[key] && (check(i, key) || fundingGap(projects[key].cost, balance()))) return;
+    // Each existing transaction persists the decision with its effect.
+    c.approved = true;
+    if (key === 'relief') togglePact(Math.min(i, j), Math.max(i, j), 'approve');
+    else if (works[key]) toggleWork(i, key);
+    else expand(i, key);
   }
   function togglePact(i, j, action = 'toggle') {
     const routes = get();
@@ -321,5 +336,5 @@ export function createRegion(store) {
     }
     if (changed) save();
   }
-  return { get, check, build, expand, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
+  return { get, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
 }

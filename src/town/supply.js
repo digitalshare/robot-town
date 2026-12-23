@@ -1,3 +1,4 @@
+import { advanceCouncil } from './regionalCouncil.js';
 import { advanceDiplomacy, requestAid, reviewProposals, surplus } from './diplomacy.js';
 import { kitDemand } from './community.js';
 // Regional industry has its own warehouses and short-haul service.
@@ -92,10 +93,12 @@ export function dispatchBlock(routes, i) {
 
 export function advanceSupply(routes, dt) {
   let changed = false;
+  const quorum = routes.filter(r => r.level).length >= 2;
   // Advance to the next arrival or completed batch. A delivery at the end
   // of a tick cannot retroactively power production during that tick.
   while (dt > 0) {
     let step = dt;
+    if (quorum) step = Math.min(step, routes[0].council.remaining);
     // A kit payment can free storage or fund another link. Resolve
     // these departures before advancing time. Each drone launches once.
     let paid;
@@ -182,6 +185,7 @@ export function advanceSupply(routes, dt) {
       r.supply.unserved = r.residents.length - served - Math.min(served, r.community.households.length);
     }
     if (serviced) reviewProposals(routes, requests);
+    if (quorum && advanceCouncil(routes, step)) changed = true;
     dt -= step;
   }
   return changed;

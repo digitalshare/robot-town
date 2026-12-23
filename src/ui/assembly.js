@@ -1,8 +1,63 @@
 import { el } from './dom.js';
 import { personality } from '../town/community.js';
 import { surplus, trust, willing } from '../town/diplomacy.js';
-import { residentName } from '../town/population.js';
-import { lines } from '../town/region.js';
+import { resolution } from '../town/regionalCouncil.js';
+import { fundingGap, works } from '../town/planning.js';
+import { projects, residentName } from '../town/population.js';
+import { describe, lines } from '../town/region.js';
+
+function motionName({ key, i, j }) {
+  if (!key) return 'Abstain';
+  if (key === 'relief') return 'Aid from ' + lines[j].name + ' to ' + lines[i].name;
+  return (projects[key] || works[key]).name + ' at ' + lines[i].name;
+}
+
+function setupCouncil(panel, railway, store, render) {
+  const heading = el('b'), outcome = el('strong'), note = el('p');
+  const ballots = lines.map(() => el('p'));
+  const approve = el('button', { onclick: () => {
+    railway.approveResolution(Number(approve.dataset.round));
+    render();
+  } });
+  panel.append(heading, outcome, ...ballots, note, approve);
+  return routes => {
+    panel.hidden = routes.filter(r => r.level).length < 2;
+    if (panel.hidden) return;
+    const c = routes[0].council, result = resolution(routes);
+    heading.textContent = 'Regional council · Vote in ' + Math.ceil(c.remaining) + 's';
+    ballots.forEach((row, n) => {
+      const vote = c.votes[n];
+      row.hidden = !vote;
+      if (vote) row.textContent = lines[vote.site].name + ' · ' + residentName({ id: vote.leader }) +
+        ' → ' + motionName(vote);
+    });
+    outcome.hidden = !c.round;
+    approve.hidden = true;
+    if (!result) {
+      outcome.textContent = c.votes.some(v => v.key) ? 'No majority' : 'No proposals';
+      note.textContent = 'Each delegate votes once. A majority recommends a project or relief talks for your approval.';
+      return;
+    }
+    const { motion, support, current } = result;
+    outcome.textContent = support + '/' + c.votes.length + ' · ' + motionName(motion);
+    if (c.approved || !current) {
+      note.textContent = c.approved ? 'Approved this session' : 'Proposal no longer available';
+      return;
+    }
+    const { key } = motion;
+    const project = projects[key], work = works[key];
+    const gap = project && fundingGap(project.cost, store.economy.balance());
+    note.textContent = gap ? 'Needed to keep reserves · ' + describe(gap) :
+      project ? 'Build immediately and keep town reserves.' :
+      work ? 'Authorize one project. Payment is due at completion.' :
+      'Start 15s of talks. Partners share only spare kits.';
+    approve.hidden = false;
+    approve.disabled = store.conflict || !!gap;
+    approve.dataset.round = c.round;
+    approve.textContent = project ? 'Build now · ' + describe(project.cost) :
+      work ? 'Approve once · ' + describe(work.cost) : 'Approve relief talks';
+  };
+}
 
 export function setupAssembly(find, railway, store, render) {
   const toggle = find('diplomacy'), panel = find('assembly');
@@ -11,6 +66,7 @@ export function setupAssembly(find, railway, store, render) {
     toggle.setAttribute('aria-expanded', String(!panel.hidden));
     render();
   };
+  const renderCouncil = setupCouncil(find('council'), railway, store, render);
   const delegates = lines.map((line, i) => {
     const title = el('b'), vote = el('p'), supplies = el('p');
     const card = el('div', { className: 'delegate' }, title, vote, supplies);
@@ -67,6 +123,7 @@ export function setupAssembly(find, railway, store, render) {
     const pending = routes.reduce((n, r) => n + Object.values(r.pacts).filter(p => p.requester !== null).length, 0);
     toggle.textContent = 'Regional assembly' + (pending ? ' · ' + pending + ' pending' : '');
     if (panel.hidden) return;
+    renderCouncil(routes);
     for (const update of delegates) update(routes);
     for (const update of agreements) update(routes);
     find('no-partners').hidden = routes.filter(r => r.level).length >= 2;
