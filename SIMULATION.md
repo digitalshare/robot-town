@@ -130,7 +130,15 @@ Under **Economy → Regions → Supply network**, use **Auto-send** on each deve
 | Relay Basin | 1 alloy | 2 goods | Glass Flats |
 | Glass Flats | 1 good | 2 power | Copper Ridge |
 
-Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots, or ten with a warehouse. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A cargo drone carries each shipment for 12 seconds. Choose **Follow cargo drone** on the sending card during flight. The camera returns to the map on delivery or when you press Escape. Saved flights resume from their recorded position. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
+Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots, or ten with a warehouse. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A standard cargo flight takes 12 seconds. Choose **Follow cargo drone** on the sending card during flight. The camera returns to the map on delivery or when you press Escape. Saved flights resume from their recorded position. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
+
+### Barter agreements and joint depots
+
+Develop both ends of a link and open **Economy → Regions → Supply network**. Stop auto-send on the sending mill, then choose **Sign barter agreement**. The two dispatch modes are mutually exclusive. When the receiving mill has at most one input and can spare a kit, the sending mill dispatches two exports. It receives one service kit at launch and needs room in its eight-kit store. The buyer keeps enough for its next service plus one extra under a Loyal delegate. Neither town credits nor paid freight trips change.
+
+With an agreement in place, choose **Build joint depot** to spend two exports from each mill immediately. If either mill lacks stock, neither pays. After 20 seconds of active play, new flights on that link take eight seconds, including auto-send flights. An airborne drone keeps its original arrival time.
+
+**End barter** stops new exchanges. Construction and flights already paid for finish normally. Reloading preserves agreements. Importing a town disables future barter and keeps paid projects, depots, exchanges and cargo in transit.
 
 **Regional market.** Buy one input for a mill or sell two exports from its warehouse. The buttons show the total town credit cost or payout. Purchases cost more when local supplies run low, population grows or residents miss service. Export prices rise when output is scarce or the next settlement needs supplies. Incoming cargo reserves two slots and counts toward destination supply. An outdated price is rejected and the ledger records completed trades.
 
@@ -211,7 +219,8 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:community-view` checks gatherings and the resident picker in Chromium. Add `-- --festival` to check booking, lanterns and the Host bonus.
 - `npm run verify:construction` checks the infrastructure board, stage permissions and the exterior construction view in Chromium.
 - `npm run verify:planning` covers stage gates, infrastructure, construction animation, demand, competing plans, reserves, cancellation, manual overrides, reloads and import safety.
-- `npm run verify:supply` checks supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
+- `npm run verify:barter-view` exercises the agreement and depot controls in Chromium.
+- `npm run verify:supply` checks barter, joint depots, supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.

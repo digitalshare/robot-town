@@ -24,6 +24,10 @@ export function setupRegion(store, railway, locate) {
   const cards = mills.map(({ input, output, to }, i) => {
     const name = el('b'), health = el('strong'), inventory = el('p'), status = el('p');
     const toggle = el('button', { onclick: () => { railway.toggleSupply(i); render(); } });
+    const agreement = el('button', { onclick: () => { railway.toggleBarter(i); render(); } });
+    const depot = el('button', { onclick: () => { railway.buildDepot(i); render(); } });
+    const report = el('p');
+    const link = el('div', { className: 'mill-link' }, agreement, report, depot);
     const follow = el('button', { text: 'Follow cargo drone', dataset: { camera: 'Freight', line: i } });
     const upkeep = el('p'), feedback = el('p', { 'aria-live': 'polite' });
     function tradeButton(side) {
@@ -35,14 +39,14 @@ export function setupRegion(store, railway, locate) {
     }
     const buy = tradeButton('buy'), sell = tradeButton('sell');
     const body = el('div', {}, inventory, status, toggle, follow, upkeep,
-      el('div', { className: 'mill-market' }, buy, sell), feedback);
+      el('div', { className: 'mill-market' }, buy, sell), feedback, link);
     find('mills').append(el('div', { className: 'mill' },
       el('div', { className: 'econ-power' }, name, health), body));
     return (routes, mapped) => {
       const r = routes[i], s = r.supply;
       name.textContent = mapped[i].mapped ? lines[i].name : 'Signal 0' + (i + 1);
       body.hidden = !r.level;
-      health.textContent = r.level ? r.residents.length + ' bots · ' + satisfaction(r) + '% satisfied' : 'Offline';
+      health.textContent = r.level ? r.residents.length + (r.residents.length === 1 ? ' bot · ' : ' bots · ') + satisfaction(r) + '% satisfied' : 'Offline';
       if (!r.level) return;
       const capacity = storageLimit(r);
       const production = !s.input ? 'Needs ' + input : s.output === capacity ? 'Warehouse full' :
@@ -63,7 +67,20 @@ export function setupRegion(store, railway, locate) {
       sell.disabled = store.conflict || s.output < 2;
       upkeep.textContent = s.kits + ' kits · ' + kitDemand(r) + ' due in ' + Math.ceil(serviceTime - s.service) +
         's' + (s.unserved ? ' · Missed service: ' + s.unserved : '');
-      toggle.disabled = store.conflict || (!routes[to].level && !s.enabled);
+      const partner = routes[to].supply;
+      link.hidden = !routes[to].level;
+      agreement.disabled = store.conflict || s.enabled;
+      agreement.setAttribute('aria-pressed', String(s.barter));
+      agreement.textContent = s.enabled ? 'Stop auto-send to barter' :
+        (s.barter ? 'End barter' : 'Sign barter agreement') + ' · ' + lines[to].name;
+      report.textContent = s.exchanges + (s.exchanges === 1 ? ' exchange · ' : ' exchanges · ') + (s.depot ? 'Joint depot open · 8s flights' :
+        s.building ? 'Building depot · ' + Math.ceil(s.building) + 's' :
+        s.barter ? 'Depot stock · ' + s.output + ' ' + output + ' + ' + partner.output + ' ' + mills[to].output :
+        'Send 2 ' + output + ' for 1 spare kit');
+      depot.hidden = !s.barter || s.depot || !!s.building;
+      depot.disabled = store.conflict || s.output < 2 || partner.output < 2;
+      depot.textContent = 'Build joint depot · 2 exports each';
+      toggle.disabled = store.conflict || s.barter || (!routes[to].level && !s.enabled);
       toggle.setAttribute('aria-pressed', String(s.enabled));
     };
   });

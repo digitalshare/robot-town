@@ -1,7 +1,7 @@
 import { restoreDiplomacy, talksSeconds, termSeconds } from './diplomacy.js';
 import { restoreCommunities, gather, gatheringTime, festivalDue } from './community.js';
 import { plannerState, advancePlan, developmentState, works, buildTime, fundingGap } from './planning.js';
-import { restoreSupply, advanceSupply, marketQuote, mills } from './supply.js';
+import { restoreSupply, advanceSupply, marketQuote, mills, depotTime } from './supply.js';
 import { baseBeds, restorePopulation, settle, projects, lotSeconds, residentName, moveInterval, cycle } from './population.js';
 import { sites } from './missions.js';
 
@@ -231,9 +231,28 @@ export function createRegion(store) {
     save(lines[i].name + ' · ' + item + price + ' cr');
     return null;
   }
+  function toggleBarter(i) {
+    const routes = get();
+    if (store.conflict || !Number.isInteger(i) || !routes[i]?.level || !routes[mills[i].to].level) return;
+    const s = routes[i].supply;
+    if (s.enabled) return;
+    s.barter = !s.barter;
+    save();
+  }
+  function buildDepot(i) {
+    const routes = get();
+    if (store.conflict || !Number.isInteger(i) || !routes[i]?.level || !routes[mills[i].to].level) return;
+    const s = routes[i].supply, partner = routes[mills[i].to].supply;
+    if (!s.barter || s.depot || s.building || s.output < 2 || partner.output < 2) return;
+    s.output -= 2;
+    partner.output -= 2;
+    s.building = depotTime;
+    save(lines[i].name + ' → ' + lines[mills[i].to].name + ' · Joint depot · 2 exports each');
+  }
   function toggleSupply(i) {
     const r = get()[i];
     if (!r?.level || store.conflict) return;
+    if (r.supply.barter) return;
     r.supply.enabled = !r.supply.enabled;
     save();
   }
@@ -302,5 +321,5 @@ export function createRegion(store) {
     }
     if (changed) save();
   }
-  return { get, check, build, expand, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
+  return { get, check, build, expand, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
 }

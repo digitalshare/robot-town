@@ -25,10 +25,10 @@ export function freightDrone(from, to, output, accent, height) {
   }
   return {
     node, forward, kind: '2 ' + output + ' → ' + to.name, state: '',
-    update(remaining) {
+    update(remaining, duration = haulTime) {
       node.visible = remaining > 0;
       if (!node.visible) return;
-      const t = 1 - remaining / haulTime;
+      const t = 1 - remaining / duration;
       const u = t * t * (3 - 2 * t);
       const lift = Math.sin(Math.PI * t);
       node.position.set(

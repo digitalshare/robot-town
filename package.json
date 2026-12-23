@@ -21,6 +21,7 @@
     "verify:missions": "node scripts/verify-missions.mjs",
     "verify:region": "node scripts/verify-region.mjs",
     "verify:population": "node scripts/verify-population.mjs",
+    "verify:barter-view": "node scripts/verify-barter-view.mjs",
     "verify:supply": "node scripts/verify-supply.mjs",
     "verify:planning": "node scripts/verify-planning.mjs",
     "verify:community": "node scripts/verify-community.mjs",

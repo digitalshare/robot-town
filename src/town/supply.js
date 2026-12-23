@@ -1,4 +1,4 @@
-import { advanceDiplomacy, requestAid, reviewProposals } from './diplomacy.js';
+import { advanceDiplomacy, requestAid, reviewProposals, surplus } from './diplomacy.js';
 import { kitDemand } from './community.js';
 // Regional industry has its own warehouses and short-haul service.
 // Nothing here debits the town or changes a paid train's manifest.
@@ -9,6 +9,8 @@ export const mills = [
 ];
 export const batchTime = 30;
 export const haulTime = 12;
+export const expressTime = 8;
+export const depotTime = 20;
 export const capacity = 6;
 export const storageLimit = r => r.warehouse ? capacity + 4 : capacity;
 export const serviceTime = 60;
@@ -49,7 +51,15 @@ export function restoreSupply(routes, raw) {
     const bounded = (value, max, fallback = 0) =>
       Number.isInteger(value) && value >= 0 && value <= max ? value : fallback;
     const transit = old?.transit;
+    const linked = r.level && routes[mills[i].to].level;
+    const depot = !!linked && old?.depot === true;
+    const building = old?.building;
     r.supply = {
+      barter: !!linked && !old?.enabled && old?.barter === true,
+      exchanges: linked ? bounded(old?.exchanges, 1e8) : 0,
+      depot,
+      building: linked && !depot && Number.isFinite(building) && building > 0 && building <= depotTime ? building : 0,
+      duration: depot && old?.duration === expressTime && transit <= expressTime ? expressTime : haulTime,
       enabled: old?.enabled === true,
       input: bounded(old?.input, storageLimit(r), 2),
       output: bounded(old?.output, storageLimit(r)) & ~1,
@@ -68,9 +78,14 @@ export function dispatchBlock(routes, i) {
   const mill = mills[i];
   const destination = routes[mill.to];
   if (s.transit) return 'In transit · ' + Math.ceil(s.transit) + 's';
-  if (!s.enabled) return 'Dispatch off';
+  if (!s.enabled && !s.barter) return 'Dispatch off';
   if (!destination.level) return 'Destination undeveloped';
   if (destination.supply.input > storageLimit(destination) - 2) return 'Destination stocked';
+  if (s.barter) {
+    if (destination.supply.input > 1) return 'Partner has enough inputs';
+    if (!surplus(destination)) return 'Partner needs its kits';
+    if (s.kits >= kitYield) return 'Kit storage full';
+  }
   if (s.output < 2) return 'Waiting for output';
   return null;
 }
@@ -81,24 +96,48 @@ export function advanceSupply(routes, dt) {
   // of a tick cannot retroactively power production during that tick.
   while (dt > 0) {
     let step = dt;
-    for (const [i, r] of routes.entries()) {
-      if (!r.level) continue;
-      const s = r.supply;
-      if (!dispatchBlock(routes, i)) {
+    // A kit payment can free storage or fund another link. Resolve
+    // these departures before advancing time. Each drone launches once.
+    let paid;
+    do {
+      paid = false;
+      for (const [i, r] of routes.entries()) {
+        if (!r.level || dispatchBlock(routes, i)) continue;
+        const s = r.supply;
+        if (s.barter) {
+          routes[mills[i].to].supply.kits--;
+          s.kits++;
+          s.exchanges = Math.min(1e8, s.exchanges + 1);
+          paid = true;
+        }
         s.output -= 2;
-        s.transit = haulTime;
+        s.duration = s.depot ? expressTime : haulTime;
+        s.transit = s.duration;
         changed = true;
       }
+    } while (paid);
+    for (const r of routes) {
+      if (!r.level) continue;
+      const s = r.supply;
       step = Math.min(step, serviceTime - s.service, r.government.remaining);
       for (const p of Object.values(r.pacts)) {
         if (p.talks) step = Math.min(step, p.talks);
       }
+      if (s.building) step = Math.min(step, s.building);
       if (s.transit) step = Math.min(step, s.transit);
       if (s.input && s.output < storageLimit(r)) step = Math.min(step, batchTime - s.progress);
     }
     for (const r of routes) {
       if (!r.level) continue;
       const s = r.supply;
+      if (s.building) {
+        s.building -= step;
+        if (s.building <= 1e-8) {
+          s.building = 0;
+          s.depot = true;
+          changed = true;
+        }
+      }
       if (s.input && s.output < storageLimit(r)) {
         s.progress += step;
         if (s.progress >= batchTime - 1e-8) {

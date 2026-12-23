@@ -405,6 +405,7 @@ export function createTownStore(storage = globalThis.localStorage) {
           pact.talks = 0;
         }
         route.supply.enabled = false;
+        route.supply.barter = false;
         route.development = { upgrades: false, upgradeTime: 0, project: null, workTime: 0 };
         route.plan = { enabled: false, key: null, elapsed: 0 };
       }

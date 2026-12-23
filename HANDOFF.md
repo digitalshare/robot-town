@@ -57,3 +57,7 @@ The first release on `phase-19-diplomacy` adds elected delegates and opt-in mutu
 Run `npm run verify:diplomacy` and `npm run verify:assembly-view`. The latter saves `shots/assembly.png` and `shots/assembly-request.png`.
 
 Delegates now request aid after missed service. Review proposals after all transfers settle. Trust derives from delivered kits and affects partner selection. The requesting route can be index zero, so check explicitly for null. Only player approval starts talks. Dismissal or withdrawal suppresses automatic proposals for a term.
+
+Barter agreements and joint depots live under **Economy → Regions → Supply network**. Each sending mill owns the record for its directed link. `src/town/supply.js` checks the buyer's kit reserve and settles payment at departure. `src/town/region.js` deducts both depot contributions together. Preserve the duration recorded at launch when drawing drones, including flights that span a depot opening. Imported towns retain funded construction and disable future barter.
+
+Run `npm run verify:supply` for reserve, timing, import and flight checks. Run `npm run verify:barter-view` for the controls and `shots/barter.png`.
