@@ -8,6 +8,8 @@ let fixture;
 const town = createTownStore({ getItem: () => null, setItem: (key, value) => { fixture = { key, value }; } });
 const state = town.getState();
 state.missions.regions[0].mapped = true;
+state.missions.regions[1].mapped = true;
+state.region[1] = { level: 1, stock: 1 };
 state.region[0] = { level: 2, trips: 1, stock: 1 };
 town.save();
 const server = await createServer({ server: { host: '127.0.0.1', port: 5215 } });
@@ -28,6 +30,12 @@ try {
     await page.click('[data-view=regions]');
   }
   await open();
+  await page.click('#rail-network');
+  const dispatch = page.locator('#rail-mills button').first();
+  assert.match(await dispatch.textContent(), /Auto-send alloy → Relay Basin/);
+  await dispatch.click();
+  assert.equal(await dispatch.getAttribute('aria-pressed'), 'true');
+  await page.click('#rail-network');
   const jobs = () => page.textContent('#rail-jobs');
   assert.equal(await jobs(), '2/2 jobs filled');
   await page.click('#rail-workshop');
@@ -47,6 +55,8 @@ try {
   assert.match(await page.textContent('#rail-beds'), /\/5 beds/);
   await page.click('#rail-shift');
   assert.match(await jobs(), /\/4 jobs filled/);
+  await page.click('#rail-network');
+  assert.equal(await dispatch.getAttribute('aria-pressed'), 'true');
   assert.deepEqual(errors, []);
   console.log('PASS settlement cutaway, employment controls and reload');
 } finally {

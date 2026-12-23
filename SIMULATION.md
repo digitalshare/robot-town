@@ -51,9 +51,23 @@ Each construction adds one lot. **Send train** spends one local lot, 4 power and
 In **Economy → Regions**, develop a mapped site to welcome the first operator. Each site tracks its own beds, filled jobs and housing shortage. Outposts, settlements and trade hubs provide 1, 3 and 5 beds respectively and 1, 2 and 3 base jobs. Completing the second freight round trip adds one permanent job. Each employed resident after the first increases local production speed by 10%. Freight costs and returns stay the same.
 
 - **Dormitory** adds two beds for 30 credits and 3 alloy. **Workshop** adds two jobs for 40 credits, 4 alloy and 1 good. Each can be built once per site. Closing a workshop suspends its jobs. Reopening is free.
-- Every 30 active seconds a site with both a spare bed and an open job welcomes one robot. Job seekers elsewhere in the region move first. If everyone has work, a new resident arrives from the frontier. Check the ledger for arrivals. A resident without work keeps their berth until another site has room.
+- Every 30 active seconds a site with both a spare bed and an open job welcomes one robot. Job seekers elsewhere in the region move first. If no regional worker wants to move, a new resident arrives from the frontier. Check the ledger for arrivals. A resident without work keeps their berth until another site has room.
 - **View interior** opens a live 3D cutaway. Select a WR number to inspect the robot's origin, berth, occupation and activity. Residents take staggered 60-second shifts, moving between charging bays, work consoles and the commons. Use **Leave interior** to restore the buildings or **Town center** to return home.
 - Regional residents never consume town housing, join the crew or vote in council elections. Legacy districts start with one resident per original bed. Identities, workshop status and shift progress survive reloads and transfers. Population changes pause while away.
+
+## Regional supply network
+
+Under **Economy → Regions → Supply network**, use **Auto-send** on each developed link. All three links together keep the mills supplied. Regional warehouses and transfers operate independently of the paid trains to town. They use no town resources and earn no freight trips.
+
+| Site | Consumes | Produces | Destination |
+| --- | --- | --- | --- |
+| Copper Ridge | 1 power | 2 alloy | Relay Basin |
+| Relay Basin | 1 alloy | 2 goods | Glass Flats |
+| Glass Flats | 1 good | 2 power | Copper Ridge |
+
+Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A shipment takes 12 seconds. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
+
+Six completed batches open a community hall, visible on the south platform, and increase local freight production speed by 15 percentage points. The satisfaction score starts at 40. Available inputs add 25, adequate housing 10, full employment 15 and a hall 10. When no job seekers are available, a supplied district with an open job and bed may attract an employed worker from a district out of inputs if its score is at least 30 points higher. The last operator stays.
 
 ## Watch a shift
 
@@ -122,6 +136,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 
 ## Development checks
 
+- `npm run verify:supply` checks supply cycles, capacity, transfers, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check the cutaway controls, workshop and reload.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.

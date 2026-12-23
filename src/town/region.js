@@ -1,3 +1,4 @@
+import { restoreSupply, advanceSupply } from './supply.js';
 import { baseBeds, restorePopulation, settle, projects, lotSeconds, residentName, moveInterval, cycle } from './population.js';
 import { sites } from './missions.js';
 
@@ -35,6 +36,7 @@ export function regionState(raw, missions) {
     };
   });
   restorePopulation(routes, raw);
+  restoreSupply(routes, raw);
   return routes;
 }
 
@@ -126,13 +128,19 @@ export function createRegion(store) {
     r.closed = !open;
     save();
   }
+  function toggleSupply(i) {
+    const r = get()[i];
+    if (!r?.level || store.conflict) return;
+    r.supply.enabled = !r.supply.enabled;
+    save();
+  }
   let nextCheck = 0;
   function tick(dt) {
     nextCheck -= dt;
     const dispatch = nextCheck <= 0;
     if (dispatch) nextCheck = 1;
     const routes = get();
-    let changed = false;
+    let changed = advanceSupply(routes, dt);
     for (let i = 0; i < routes.length; i++) {
       const r = routes[i];
       if (!r.level) continue;
@@ -167,5 +175,5 @@ export function createRegion(store) {
     }
     if (changed) save();
   }
-  return { get, check, build, expand, setWorkshop, send, toggle, tick };
+  return { get, check, build, expand, setWorkshop, send, toggle, toggleSupply, tick };
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { box, cyl, rbox, MAT, unitBox } from '../materials/palette.js';
 import { createRegion, lines, trainPhase, legTime, tripTime } from './region.js';
-import { census, routine, residentName } from './population.js';
+import { civicTarget, census, routine, residentName } from './population.js';
 import { robotMeshFor } from '../interior/robotTypes.js';
 import { animateRobot } from '../interior/robotRig.js';
 import { disposeGroup } from './dispose.js';
@@ -90,6 +90,11 @@ function infrastructure(line, route, accent, inside) {
     block(MAT.teal, x - 10.8, .5, 0, .5, 1, 2);
     block(MAT.screen, x - 10.48, 1.15, 0, .12, .8, 2.4);
   } else {
+    if (route.supply.batches >= civicTarget) {
+      // Solar community hall on the south edge of the platform.
+      module(x + 2, 4.2, 1, 2.1);
+      block(MAT.teal, x + 2, 2.77, 4.2, 1.9, .18, 2.3);
+    }
     module(x - 8.5, -3.7, level + 1, 4);
     if (level >= 2) module(x - 8.5, 3.7, level, 4);
     if (level >= 3) module(x - 2, 4, 2, 4.5);
@@ -154,7 +159,7 @@ export function createRailway(store, parent) {
       const train = trains[i];
       const inside = interior === i;
       const { beds, jobs } = census(r);
-      const layout = [r.level, inside, beds, jobs].join('/');
+      const layout = [r.level, inside, beds, jobs, r.supply.batches >= civicTarget].join('/');
       if (stations[i]?.layout !== layout) {
         if (stations[i]) disposeGroup(stations[i].group);
         const group = r.level ? infrastructure(lines[i], r, accents[i], inside) : new THREE.Group();

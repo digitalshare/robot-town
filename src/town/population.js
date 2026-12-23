@@ -48,10 +48,23 @@ export function restorePopulation(routes, raw) {
   });
 }
 
+export const civicTarget = 6;
+
+export function satisfaction(r) {
+  const { demand, seeking } = census(r);
+  const supplied = r.supply.input > 0;
+  return 40 + (supplied ? 25 : 0) + (demand ? 0 : 10) +
+    (seeking ? 0 : 15) + (r.supply.batches >= civicTarget ? 10 : 0);
+}
+
 export function settle(routes, i) {
   const r = routes[i];
   if (!census(r).openings) return;
-  const source = routes.find(other => census(other).seeking);
+  // Unemployed workers move first. A developed, well-supplied site can
+  // also attract a worker from a stalled mill without taking its last operator.
+  const source = routes.find(other => census(other).seeking) ??
+    routes.find(other => other.residents.length > 1 && !other.supply.input &&
+      r.supply.input && satisfaction(r) >= satisfaction(other) + 30);
   const bot = source ? source.residents.pop() : recruit(routes, i);
   r.residents.push(bot);
   return { bot, from: routes.indexOf(source) };
@@ -79,5 +92,6 @@ export function routine(r, slot) {
 
 export function lotSeconds(r, base) {
   // The first operator maintains the original Phase 14 production rate.
-  return base / (1 + .1 * Math.max(0, census(r).employed - 1));
+  const civicBonus = r.supply.batches >= civicTarget ? .15 : 0;
+  return base / (1 + civicBonus + .1 * Math.max(0, census(r).employed - 1));
 }
