@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { createTownStore } from '../src/town/townStore.js';
 import { createRegion, regionState } from '../src/town/region.js';
-import { advanceSupply, capacity } from '../src/town/supply.js';
+import { Group } from 'three';
+import { createRailway } from '../src/town/railway.js';
+import { advanceSupply, capacity, marketQuote, haulTime } from '../src/town/supply.js';
 import { civicTarget, lotSeconds, satisfaction, settle } from '../src/town/population.js';
 
 let raw;
@@ -78,3 +80,91 @@ assert.equal(settle(old, 1).from, 0);
 assert.equal(old[0].residents.length, 1);
 assert.equal(old[0].supply.enabled, false);
 console.log('PASS independent supply, capacity, transfers, growth, migration, imports and freight');
+
+// A manual order pays the displayed price once and cannot use inbound slots.
+const market = regionState([{ level: 1 }, { level: 1 }], missions);
+town.getState().region = market;
+const origin = market[0].supply, receiver = market[1].supply;
+Object.assign(origin, { transit: haulTime, output: 4 });
+receiver.input = 1;
+const bank = town.economy.balance();
+bank.credits = 100;
+const before = bank.credits;
+const bid = marketQuote(market, 0).sell;
+let ask = 0;
+for (let n = 0; n < 3; n++) {
+  const price = marketQuote(market, 1).buy;
+  assert.equal(rail.tradeLocal(1, 'buy', price), null);
+  ask += price;
+}
+assert.equal(bank.credits, before - ask);
+assert.equal(marketQuote(market, 1).space, 0);
+assert.match(rail.tradeLocal(1, 'buy', marketQuote(market, 1).buy), /space/);
+assert.match(rail.tradeLocal(0, 'sell', bid), /Price changed/);
+const current = marketQuote(market, 0).sell;
+assert.equal(rail.tradeLocal(0, 'sell', current), null);
+assert.equal(origin.output, 2);
+assert.equal(bank.credits, before - ask + current);
+assert.match(rail.tradeLocal(0, 'sell', current), /Price changed/);
+assert.equal(origin.output, 2);
+const scene = new Group();
+const flight = createRailway(town, scene);
+const craft = flight.freight[0].node;
+assert.ok(craft.visible);
+const start = craft.position.clone();
+flight.tick(haulTime / 2);
+flight.update();
+const midpoint = craft.position.clone();
+assert.ok(midpoint.y > start.y && midpoint.z > start.z);
+town.save();
+reload();
+const resumed = createRailway(town, new Group());
+assert.deepEqual(resumed.freight[0].node.position, midpoint);
+resumed.tick(haulTime / 2);
+resumed.update();
+assert.equal(resumed.freight[0].node.visible, false);
+assert.equal(mill(1).input, capacity);
+assert.equal(town.economy.balance().credits, before - ask + current);
+assert.equal(rail.tradeLocal(0, 'sell', marketQuote(rail.get(), 0).sell), null);
+assert.match(rail.tradeLocal(0, 'sell', marketQuote(rail.get(), 0).sell), /Waiting/);
+town.economy.balance().credits = 0;
+assert.match(rail.tradeLocal(0, 'buy', marketQuote(rail.get(), 0).buy), /Insufficient/);
+console.log('PASS market repricing, reservation, receipt and drone recovery');
+
+// Seven residents can exhaust the kit reserve. Always protect the last mill input.
+const district = regionState([{ level: 3, housing: true, trips: 3 }], missions);
+const city = district[0], stock = city.supply;
+Object.assign(stock, { output: capacity, input: 1 });
+assert.equal(city.residents.length, 7);
+const happy = satisfaction(city);
+advanceSupply(district, 60);
+assert.equal(stock.kits, 1);
+advanceSupply(district, 60);
+assert.equal(stock.input, 1);
+assert.equal(stock.unserved, 6);
+assert.ok(satisfaction(city) < happy);
+stock.input = 2;
+advanceSupply(district, 59);
+const restored = regionState(JSON.parse(JSON.stringify(district)), missions);
+advanceSupply(restored, 1);
+assert.equal(restored[0].supply.kits, 1);
+assert.equal(restored[0].supply.unserved, 0);
+assert.equal(restored[0].supply.input, 1);
+assert.equal(satisfaction(restored[0]), happy);
+console.log('PASS upkeep demand, shortage, protected input and service recovery');
+
+// A service failure alone can change migration even with both mills supplied.
+const neighborhoods = regionState([{ level: 2, trips: 2 }, { level: 1 }], missions);
+const [source, destination] = neighborhoods;
+destination.workshop = destination.housing = true;
+destination.supply.batches = civicTarget;
+const healthy = marketQuote(neighborhoods, 0).buy;
+Object.assign(source.supply, { service: 59, input: 1, kits: 0 });
+advanceSupply(neighborhoods, 1);
+assert.equal(source.supply.input, 1);
+assert.equal(source.supply.unserved, 3);
+assert.ok(marketQuote(neighborhoods, 0).buy > healthy);
+const mover = source.residents.at(-1);
+assert.equal(settle(neighborhoods, 1).bot, mover);
+assert.equal(destination.residents.at(-1).origin, 0);
+console.log('PASS missed service affects demand and relocation');

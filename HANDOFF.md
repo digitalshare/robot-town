@@ -26,6 +26,8 @@ Build a workshop at an outpost to see housing demand. Add a dormitory, wait for 
 
 ## Phase 16 in progress — Regional economy
 
-The first supply network is in `src/town/supply.js`. Each route stores its own inventory, batch progress, dispatch setting and pending shipment. The Regions dashboard shows the three mills and their links. Local transfers are simulated with timers. Paid trains to town keep their original costs, trips and camera.
+The first supply network is in `src/town/supply.js`. Each route stores its own inventory, batch progress, dispatch setting and pending shipment. The Regions dashboard shows the three mills and their links. Local transfers use the saved shipment timer to position animated drones in `src/town/freight.js`. The market uses town credits only on explicit orders. Residents consume service kits every minute. Paid trains to town keep their original costs, trips and camera.
 
 Run `npm run verify:supply` and `npm run verify:city`. To try the production loop, develop all three outposts and enable all three links under **Supply network**. Look for the community hall after six batches.
+
+Select **Follow cargo drone** during a transfer. Check that buying inputs preserves reserved arrival slots. The regional market and follow controls are created in `src/ui/region.js` before fleet camera binding.

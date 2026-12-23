@@ -1316,3 +1316,6 @@ select.object-field__input optgroup {
 #rail-mills .mill { margin-top: 8px; padding: 10px; border: 1px solid #345a68; border-radius: 10px; background: #12303d; }
 #rail-mills .mill p { margin: 5px 0 0; }
 #rail-mills .mill button { font-size: 12px; }
+#rail-mills .mill-market { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#rail-mills .mill [aria-live]:empty { display: none; }
+#rail-mills .mill [aria-live] { color: #89f0db; }

@@ -53,7 +53,9 @@ export const civicTarget = 6;
 export function satisfaction(r) {
   const { demand, seeking } = census(r);
   const supplied = r.supply.input > 0;
-  return 40 + (supplied ? 25 : 0) + (demand ? 0 : 10) +
+  const missed = Math.min(r.residents.length, r.supply.unserved);
+  const penalty = Math.round(25 * missed / Math.max(1, r.residents.length));
+  return 40 - penalty + (supplied ? 25 : 0) + (demand ? 0 : 10) +
     (seeking ? 0 : 15) + (r.supply.batches >= civicTarget ? 10 : 0);
 }
 
@@ -63,7 +65,7 @@ export function settle(routes, i) {
   // Unemployed workers move first. A developed, well-supplied site can
   // also attract a worker from a stalled mill without taking its last operator.
   const source = routes.find(other => census(other).seeking) ??
-    routes.find(other => other.residents.length > 1 && !other.supply.input &&
+    routes.find(other => other.residents.length > 1 && (!other.supply.input || other.supply.unserved) &&
       r.supply.input && satisfaction(r) >= satisfaction(other) + 30);
   const bot = source ? source.residents.pop() : recruit(routes, i);
   r.residents.push(bot);

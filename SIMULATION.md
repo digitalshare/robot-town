@@ -57,7 +57,7 @@ In **Economy → Regions**, develop a mapped site to welcome the first operator.
 
 ## Regional supply network
 
-Under **Economy → Regions → Supply network**, use **Auto-send** on each developed link. All three links together keep the mills supplied. Regional warehouses and transfers operate independently of the paid trains to town. They use no town resources and earn no freight trips.
+Under **Economy → Regions → Supply network**, use **Auto-send** on each developed link. All three links together keep the mills supplied. Regional transfers run independently of paid trains. Automatic dispatch uses no town resources and earns no freight trips.
 
 | Site | Consumes | Produces | Destination |
 | --- | --- | --- | --- |
@@ -65,9 +65,13 @@ Under **Economy → Regions → Supply network**, use **Auto-send** on each deve
 | Relay Basin | 1 alloy | 2 goods | Glass Flats |
 | Glass Flats | 1 good | 2 power | Copper Ridge |
 
-Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A shipment takes 12 seconds. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
+Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A cargo drone carries each shipment for 12 seconds. Choose **Follow cargo drone** on the sending card during flight. The camera returns to the map on delivery or when you press Escape. Saved flights resume from their recorded position. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
 
-Six completed batches open a community hall, visible on the south platform, and increase local freight production speed by 15 percentage points. The satisfaction score starts at 40. Available inputs add 25, adequate housing 10, full employment 15 and a hall 10. When no job seekers are available, a supplied district with an open job and bed may attract an employed worker from a district out of inputs if its score is at least 30 points higher. The last operator stays.
+**Regional market.** Buy one input for a mill or sell two exports from its warehouse. The buttons show the total town credit cost or payout. Purchases cost more when local supplies run low, population grows or residents miss service. Export prices rise when output is scarce or the next settlement needs supplies. Incoming cargo reserves two slots and counts toward destination supply. An outdated price is rejected and the ledger records completed trades.
+
+**Resident upkeep.** Every 60 active seconds, each resident needs one service kit. Each settlement starts with eight kits. When the stock falls short, the settlement converts one spare input into eight kits, protecting the last input for the mill. A missed service reduces satisfaction by up to 25 points in proportion to unmet demand until the next service check. Supply cards show the stock, next demand, countdown and last shortfall. Buy extra inputs before the next check or enable deliveries upstream.
+
+Six completed batches open a community hall, visible on the south platform, and increase local freight production speed by 15 percentage points. The satisfaction score starts at 40. Available inputs add 25, adequate housing 10, full employment 15 and a hall 10. When no job seekers are available, a supplied district with an open job and bed may attract an employed worker from a district with no inputs or missed service if the destination scores at least 30 points higher. The last operator stays.
 
 ## Watch a shift
 
@@ -136,9 +140,9 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 
 ## Development checks
 
-- `npm run verify:supply` checks supply cycles, capacity, transfers, growth, migration and paid freight across reloads.
+- `npm run verify:supply` checks supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
-- `npm run verify:city` uses Chromium to check the cutaway controls, workshop and reload.
+- `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.
 - `npm run verify:missions` checks exploration, rescue flights, recruitment, resource rewards, cooldowns, save recovery and automatic dispatch.
 - `npm run verify:audio` uses Chromium to render stereo audio offline and check panning, silence, machine shutdown, footsteps, rain and music.

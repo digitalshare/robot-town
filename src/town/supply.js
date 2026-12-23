@@ -8,6 +8,35 @@ export const mills = [
 export const batchTime = 30;
 export const haulTime = 12;
 export const capacity = 6;
+export const serviceTime = 60;
+export const kitYield = 8;
+
+// An incoming load already owns two slots, including after dispatch is disabled.
+export function marketQuote(routes, i) {
+  const r = routes[i], s = r.supply;
+  const source = routes[mills.findIndex(m => m.to === i)];
+  const dest = routes[mills[i].to];
+  const reserved = source.supply.transit ? 2 : 0;
+  const localDemand = r.residents.length + s.unserved;
+  const scarcity = dest.level ? Math.max(0, 4 - dest.supply.input - (s.transit ? 2 : 0)) : 0;
+  return {
+    buy: 12 + capacity - s.input + localDemand,
+    sell: 5 + scarcity + (capacity - s.output) / 2,
+    space: capacity - s.input - reserved,
+  };
+}
+
+function serviceResidents(r) {
+  const s = r.supply;
+  const demand = r.residents.length;
+  if (s.kits < demand && s.input > 1) {
+    s.input--;
+    s.kits += kitYield;
+  }
+  s.unserved = Math.max(0, demand - s.kits);
+  s.kits = Math.max(0, s.kits - demand);
+  s.service = 0;
+}
 
 export function restoreSupply(routes, raw) {
   routes.forEach((r, i) => {
@@ -21,6 +50,9 @@ export function restoreSupply(routes, raw) {
       output: bounded(old?.output, capacity) & ~1,
       progress: Number.isFinite(old?.progress) && old.progress >= 0 && old.progress < batchTime ? old.progress : 0,
       transit: routes[mills[i].to].level && Number.isFinite(transit) && transit > 0 && transit <= haulTime ? transit : 0,
+      kits: bounded(old?.kits, kitYield, kitYield),
+      unserved: bounded(old?.unserved, 7),
+      service: Number.isFinite(old?.service) && old.service >= 0 && old.service < serviceTime ? old.service : 0,
       batches: bounded(old?.batches, 1e8),
     };
   });
@@ -52,6 +84,7 @@ export function advanceSupply(routes, dt) {
         s.transit = haulTime;
         changed = true;
       }
+      step = Math.min(step, serviceTime - s.service);
       if (s.transit) step = Math.min(step, s.transit);
       if (s.input && s.output < capacity) step = Math.min(step, batchTime - s.progress);
     }
@@ -77,6 +110,14 @@ export function advanceSupply(routes, dt) {
         s.transit = 0;
         const dest = routes[mills[i].to].supply;
         dest.input = Math.min(capacity, dest.input + 2);
+        changed = true;
+      }
+    }
+    for (const r of routes) {
+      if (!r.level) continue;
+      r.supply.service += step;
+      if (r.supply.service >= serviceTime - 1e-8) {
+        serviceResidents(r);
         changed = true;
       }
     }

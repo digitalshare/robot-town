@@ -1,4 +1,4 @@
-import { restoreSupply, advanceSupply } from './supply.js';
+import { restoreSupply, advanceSupply, marketQuote, mills } from './supply.js';
 import { baseBeds, restorePopulation, settle, projects, lotSeconds, residentName, moveInterval, cycle } from './population.js';
 import { sites } from './missions.js';
 
@@ -128,6 +128,24 @@ export function createRegion(store) {
     r.closed = !open;
     save();
   }
+  function tradeLocal(i, side, expected) {
+    const routes = get(), r = routes[i];
+    if (!r?.level || !Number.isInteger(i) || !['buy', 'sell'].includes(side)) return 'Invalid regional trade.';
+    if (store.conflict) return 'Another tab has a newer save.';
+    const quote = marketQuote(routes, i);
+    const price = quote[side];
+    if (price !== expected) return 'Price changed. Check the new quote.';
+    const buying = side === 'buy';
+    if (buying && quote.space < 1) return 'No unreserved input space.';
+    if (buying && balance().credits < price) return 'Insufficient town credits.';
+    if (!buying && r.supply.output < 2) return 'Waiting for two exports.';
+    if (buying) r.supply.input++;
+    else r.supply.output -= 2;
+    balance().credits += buying ? -price : price;
+    const item = buying ? 'Bought 1 ' + mills[i].input + ' −' : 'Sold 2 ' + mills[i].output + ' +';
+    save(lines[i].name + ' · ' + item + price + ' cr');
+    return null;
+  }
   function toggleSupply(i) {
     const r = get()[i];
     if (!r?.level || store.conflict) return;
@@ -175,5 +193,5 @@ export function createRegion(store) {
     }
     if (changed) save();
   }
-  return { get, check, build, expand, setWorkshop, send, toggle, toggleSupply, tick };
+  return { get, check, build, expand, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
 }

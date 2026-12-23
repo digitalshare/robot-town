@@ -1,6 +1,6 @@
 import { lines, stages, describe, freightPower, trainPhase, tripTime } from '../town/region.js';
 
-import { mills, dispatchBlock, capacity, batchTime } from '../town/supply.js';
+import { mills, dispatchBlock, capacity, batchTime, marketQuote, serviceTime } from '../town/supply.js';
 import { el } from './dom.js';
 import { satisfaction, civicTarget, census, projects, routine, residentName, lotSeconds, moveInterval } from '../town/population.js';
 
@@ -20,7 +20,18 @@ export function setupRegion(store, railway, locate) {
   const cards = mills.map(({ input, output, to }, i) => {
     const name = el('b'), health = el('strong'), inventory = el('p'), status = el('p');
     const toggle = el('button', { onclick: () => { railway.toggleSupply(i); render(); } });
-    const body = el('div', {}, inventory, status, toggle);
+    const follow = el('button', { text: 'Follow cargo drone', dataset: { camera: 'Freight', line: i } });
+    const upkeep = el('p'), feedback = el('p', { 'aria-live': 'polite' });
+    function tradeButton(side) {
+      return el('button', { onclick: event => {
+        const error = railway.tradeLocal(i, side, Number(event.currentTarget.dataset.price));
+        feedback.textContent = error || store.economy.balance().ledger[0];
+        render();
+      } });
+    }
+    const buy = tradeButton('buy'), sell = tradeButton('sell');
+    const body = el('div', {}, inventory, status, toggle, follow, upkeep,
+      el('div', { className: 'mill-market' }, buy, sell), feedback);
     find('mills').append(el('div', { className: 'mill' },
       el('div', { className: 'econ-power' }, name, health), body));
     return (routes, mapped) => {
@@ -37,6 +48,16 @@ export function setupRegion(store, railway, locate) {
         ' · ' + (dispatchBlock(routes, i) || 'Ready');
       toggle.textContent = (s.enabled ? 'Stop' : 'Auto-send') + ' ' + output + ' → ' +
         (mapped[to].mapped ? lines[to].name : 'Signal 0' + (to + 1));
+      follow.hidden = !s.transit;
+      const quote = marketQuote(routes, i);
+      buy.dataset.price = quote.buy;
+      sell.dataset.price = quote.sell;
+      buy.textContent = 'Buy 1 ' + input + ' · ' + quote.buy + ' cr';
+      sell.textContent = 'Sell 2 ' + output + ' · ' + quote.sell + ' cr';
+      buy.disabled = store.conflict || !quote.space || store.economy.balance().credits < quote.buy;
+      sell.disabled = store.conflict || s.output < 2;
+      upkeep.textContent = s.kits + ' kits · ' + r.residents.length + ' due in ' + Math.ceil(serviceTime - s.service) +
+        's' + (s.unserved ? ' · Missed service: ' + s.unserved : '');
       toggle.disabled = store.conflict || (!routes[to].level && !s.enabled);
       toggle.setAttribute('aria-pressed', String(s.enabled));
     };

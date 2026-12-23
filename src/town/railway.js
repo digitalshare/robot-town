@@ -4,6 +4,8 @@ import { createRegion, lines, trainPhase, legTime, tripTime } from './region.js'
 import { civicTarget, census, routine, residentName } from './population.js';
 import { robotMeshFor } from '../interior/robotTypes.js';
 import { animateRobot } from '../interior/robotRig.js';
+import { freightDrone } from './freight.js';
+import { mills } from './supply.js';
 import { disposeGroup } from './dispose.js';
 
 const depot = -56, height = 9.5;
@@ -143,6 +145,11 @@ export function createRailway(store, parent) {
   const root = new THREE.Group();
   parent.add(root);
   const trains = lines.map((line, i) => shuttle(line, accents[i]));
+  const freight = mills.map(({ to, output }, i) => {
+    const drone = freightDrone(lines[i], lines[to], output, accents[i], height);
+    root.add(drone.node);
+    return drone;
+  });
   const stations = [];
   let interior = -1, selected = null;
   const marker = cyl(.17, 0, .34, MAT.cyanSoft, 4, 0, 0, 0);
@@ -182,6 +189,7 @@ export function createRailway(store, parent) {
         stations[i] = { group, residents, layout };
       }
       train.update(r);
+      freight[i].update(r.supply.transit);
       stations[i].residents.forEach((bot, j) => {
         const resident = r.residents[j];
         bot.visible = Boolean(resident);
@@ -206,5 +214,5 @@ export function createRailway(store, parent) {
     });
   }
   update(0);
-  return { ...region, root, update, trains, visit, highlight, get interior() { return interior; } };
+  return { ...region, root, update, trains, freight, visit, highlight, get interior() { return interior; } };
 }
