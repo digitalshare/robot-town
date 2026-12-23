@@ -60,9 +60,18 @@ try {
   await page.click('#rail-network');
   const jobs = () => page.textContent('#rail-jobs');
   assert.equal(await jobs(), '2/2 jobs filled');
+  const permit = page.locator('#rail-planner');
+  assert.equal(await page.textContent('#rail-proposal'), 'Workshop');
+  await permit.click();
+  assert.equal(await permit.getAttribute('aria-pressed'), 'true');
+  assert.ok(await page.isVisible('#rail-construction'));
+  await permit.click();
+  assert.equal(await permit.getAttribute('aria-pressed'), 'false');
   await page.click('#rail-workshop');
+  assert.equal(await page.textContent('#rail-proposal'), 'Dormitory');
   assert.equal(await jobs(), '3/4 jobs filled');
   await page.click('#rail-housing');
+  assert.equal(await permit.isVisible(), false);
   await page.click('#rail-visit');
   await page.selectOption('#rail-resident', '3');
   assert.match(await page.textContent('#rail-activity'), /Bay 3 · Technician/);

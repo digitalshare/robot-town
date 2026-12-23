@@ -1,3 +1,4 @@
+import { plannerState, advancePlan, developmentState, works, buildTime, fundingGap } from './planning.js';
 import { restoreSupply, advanceSupply, marketQuote, mills } from './supply.js';
 import { baseBeds, restorePopulation, settle, projects, lotSeconds, residentName, moveInterval, cycle } from './population.js';
 import { sites } from './missions.js';
@@ -16,6 +17,7 @@ export const stages = [
 export const legTime = 9;
 export const tripTime = 2 * legTime + 2;
 export const freightPower = 4;
+export const trainCost = r => freightPower - Number(!!r.substation);
 export const autoReserve = 40;
 export function describe(items) {
   return Object.entries(items).map(([key, n]) =>
@@ -36,7 +38,12 @@ export function regionState(raw, missions) {
     };
   });
   restorePopulation(routes, raw);
+  routes.forEach((r, i) => {
+    for (const key of Object.keys(works)) r[key] = !!r.level && raw?.[i]?.[key] === true;
+    r.development = developmentState(r, raw?.[i]?.development);
+  });
   restoreSupply(routes, raw);
+  routes.forEach((r, i) => { r.plan = plannerState(r, raw?.[i]?.plan); });
   return routes;
 }
 
@@ -71,7 +78,7 @@ export function createRegion(store) {
       if (!r.level) return 'Build an outpost first.';
       if (r.elapsed !== null) return 'Train in transit';
       if (!r.stock) return 'Waiting for local stock';
-      cost = { ...lines[i].cost, power: freightPower + (automatic ? autoReserve : 0) };
+      cost = { ...lines[i].cost, power: trainCost(r) + (automatic ? autoReserve : 0) };
     }
     for (const [key, n] of Object.entries(cost)) {
       if (balance()[key] < n) return 'Needs ' + describe({ [key]: n });
@@ -90,10 +97,53 @@ export function createRegion(store) {
     const stage = stages[r.level + 1];
     pay(stage.cost);
     r.level++;
+    r.plan = plannerState(r, r.plan);
+    r.development.upgradeTime = 0;
+    if (r.level === stages.length - 1) r.development.upgrades = false;
     if (r.level === 1) settle(get(), i);
     r.stock++;
     save(lines[i].name + ' · ' + stage.name + ' −' + describe(stage.cost));
     return null;
+  }
+  function toggleUpgrades(i) {
+    const r = get()[i];
+    if (!r?.level || !stages[r.level + 1] || store.conflict) return;
+    r.development.upgrades = !r.development.upgrades;
+    r.development.upgradeTime = 0;
+    save();
+  }
+  function toggleWork(i, key) {
+    const r = get()[i];
+    if (!r?.level || typeof key !== 'string' || !Object.hasOwn(works, key) || r[key] || store.conflict) return;
+    const d = r.development;
+    if (d.project && d.project !== key) return;
+    d.project = d.project ? null : key;
+    d.workTime = 0;
+    save();
+  }
+  function develop(i, r, dt, upgradeSeconds) {
+    const d = r.development;
+    const project = works[d.project];
+    if (project && !fundingGap(project.cost, balance())) {
+      d.workTime += dt;
+      if (d.workTime >= buildTime - 1e-8) {
+        pay(project.cost);
+        r[d.project] = true;
+        d.project = null;
+        d.workTime = 0;
+        save(lines[i].name + ' · ' + project.name + ' −' + describe(project.cost));
+      }
+    }
+    const next = stages[r.level + 1];
+    if (!d.upgrades || !next || check(i, 'build') || fundingGap(next.cost, balance())) return;
+    d.upgradeTime += upgradeSeconds;
+    if (d.upgradeTime >= buildTime - 1e-8) build(i, r.level);
+  }
+  function togglePlanner(i) {
+    const r = get()[i];
+    if (!r?.level || store.conflict) return;
+    r.plan = plannerState(r, { enabled: !r.plan.enabled });
+    save();
   }
   function expand(i, key) {
     if (!Object.hasOwn(projects, key)) return 'Unknown project';
@@ -101,7 +151,9 @@ export function createRegion(store) {
     if (error) return error;
     const project = projects[key];
     pay(project.cost);
-    get()[i][key] = true;
+    const r = get()[i];
+    r[key] = true;
+    r.plan = plannerState(r, r.plan);
     save(lines[i].name + ' · ' + project.name + ' −' + describe(project.cost));
     return null;
   }
@@ -109,7 +161,7 @@ export function createRegion(store) {
     const error = check(i, 'send', automatic);
     if (error) return error;
     const r = get()[i], line = lines[i];
-    const cost = { ...line.cost, power: freightPower };
+    const cost = { ...line.cost, power: trainCost(r) };
     pay(cost);
     r.stock--;
     r.elapsed = 0;
@@ -126,6 +178,7 @@ export function createRegion(store) {
     const r = get()[i];
     if (!r?.workshop || store.conflict) return;
     r.closed = !open;
+    r.plan = plannerState(r, r.plan);
     save();
   }
   function tradeLocal(i, side, expected) {
@@ -159,6 +212,7 @@ export function createRegion(store) {
     if (dispatch) nextCheck = 1;
     const routes = get();
     let changed = advanceSupply(routes, dt);
+    let newlyEligible;
     for (let i = 0; i < routes.length; i++) {
       const r = routes[i];
       if (!r.level) continue;
@@ -184,6 +238,11 @@ export function createRegion(store) {
       }
       r.elapsed += dt;
       if (r.elapsed < tripTime - 1e-8) continue;
+      // Only time after the qualifying delivery counts toward an upgrade.
+      if (r.development.upgrades && r.trips + 1 === stages[r.level + 1].trips) {
+        newlyEligible ??= [];
+        newlyEligible[i] = Math.max(0, r.elapsed - tripTime);
+      }
       // A single save commits the return cargo and clears the paid journey.
       r.elapsed = null;
       r.trips++;
@@ -191,7 +250,16 @@ export function createRegion(store) {
       changed = true;
       store.economy.record(lines[i].name + ' · Received ' + describe(lines[i].cargo));
     }
+    // Resolve sites in map order against the live shared balance. Each
+    // completion resets its permit before expand persists the transaction.
+    if (!store.conflict) {
+      for (const [i, r] of routes.entries()) {
+        const key = advancePlan(r, balance(), dt);
+        if (key) expand(i, key);
+        if (r.level && !store.conflict) develop(i, r, dt, newlyEligible?.[i] ?? dt);
+      }
+    }
     if (changed) save();
   }
-  return { get, check, build, expand, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
+  return { get, check, build, expand, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
 }

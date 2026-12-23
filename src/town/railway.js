@@ -1,3 +1,4 @@
+import { buildDistrict, constructionKey } from './construction.js';
 import * as THREE from 'three';
 import { box, cyl, rbox, MAT, unitBox } from '../materials/palette.js';
 import { createRegion, lines, trainPhase, legTime, tripTime } from './region.js';
@@ -107,6 +108,7 @@ function infrastructure(line, route, accent, inside) {
       group.add(tank, cyl(.88, .88, .36, accent, 12, tank.position.x, 2.65, -4.4));
     }
   }
+  if (!inside) group.userData.updateSites = buildDistrict(group, x, route, block);
   for (const [material, matrices] of batches) {
     const mesh = new THREE.InstancedMesh(unitBox, material, matrices.length);
     matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
@@ -166,7 +168,7 @@ export function createRailway(store, parent) {
       const train = trains[i];
       const inside = interior === i;
       const { beds, jobs } = census(r);
-      const layout = [r.level, inside, beds, jobs, r.supply.batches >= civicTarget].join('/');
+      const layout = [r.level, inside, beds, jobs, constructionKey(r), r.supply.batches >= civicTarget].join('/');
       if (stations[i]?.layout !== layout) {
         if (stations[i]) disposeGroup(stations[i].group);
         const group = r.level ? infrastructure(lines[i], r, accents[i], inside) : new THREE.Group();
@@ -188,6 +190,7 @@ export function createRailway(store, parent) {
         });
         stations[i] = { group, residents, layout };
       }
+      stations[i].group.userData.updateSites?.(r);
       train.update(r);
       freight[i].update(r.supply.transit);
       stations[i].residents.forEach((bot, j) => {

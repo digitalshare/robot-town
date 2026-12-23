@@ -44,6 +44,12 @@
             <div id="rail-mills"></div>
             <p>Complete six batches to open a community hall and add 15% to local freight production speed.</p>
           </div>
+          <button id="rail-works" aria-expanded="false" aria-controls="rail-board">Regional infrastructure</button>
+          <div id="rail-board" hidden>
+            <p>Ranked by storage use and train traffic. Approve one project per site at a time. Each takes 20s and keeps 40 cr, 4 alloy and 1 good in reserve.</p>
+            <div id="rail-ranked"></div>
+            <p id="rail-installed"></p>
+          </div>
           <select aria-label="Region" id="rail-site"></select>
           <div class="sim-row"><button id="rail-locate">View site</button><button id="rail-home">Town center</button></div>
           <div id="rail-locked">
@@ -62,6 +68,19 @@
                   <p>Blue charging bays · Central commons · Work consoles</p>
                   <select id="rail-resident" aria-label="Local resident"></select>
                   <p id="rail-activity"></p>
+                </div>
+                <div id="rail-planning">
+                  <div class="econ-power"><b>City planner</b><strong id="rail-proposal"></strong></div>
+                  <p id="rail-reason"></p>
+                  <progress id="rail-construction" aria-label="Construction progress"></progress>
+                  <p id="rail-budget"></p>
+                  <button id="rail-planner" aria-pressed="false"></button>
+                </div>
+                <div id="rail-growth">
+                  <div class="econ-power"><b>Stage upgrades</b><strong id="rail-next"></strong></div>
+                  <p id="rail-terms"></p>
+                  <progress id="rail-upgrade-progress" aria-label="Stage upgrade"></progress>
+                  <button id="rail-upgrades" aria-pressed="false"></button>
                 </div>
                 <div id="rail-projects"></div>
                 <button id="rail-shift" hidden></button>
