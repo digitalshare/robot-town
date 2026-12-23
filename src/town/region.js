@@ -1,6 +1,8 @@
+import { restoreCouncil, resolution } from './regionalCouncil.js';
+import { restoreDiplomacy, talksSeconds, termSeconds, disputed, mediationSeconds } from './diplomacy.js';
 import { restoreCommunities, gather, gatheringTime, festivalDue } from './community.js';
 import { plannerState, advancePlan, developmentState, works, buildTime, fundingGap } from './planning.js';
-import { restoreSupply, advanceSupply, marketQuote, mills } from './supply.js';
+import { restoreSupply, advanceSupply, marketQuote, mills, depotTime } from './supply.js';
 import { baseBeds, restorePopulation, settle, projects, lotSeconds, residentName, moveInterval, cycle } from './population.js';
 import { sites } from './missions.js';
 
@@ -45,7 +47,9 @@ export function regionState(raw, missions) {
     r.development = developmentState(r, raw?.[i]?.development);
   });
   restoreSupply(routes, raw);
+  restoreDiplomacy(routes, raw);
   routes.forEach((r, i) => { r.plan = plannerState(r, raw?.[i]?.plan); });
+  routes[0].council = restoreCouncil(routes, raw?.[0]?.council);
   return routes;
 }
 
@@ -141,6 +145,41 @@ export function createRegion(store) {
     d.upgradeTime += upgradeSeconds;
     if (d.upgradeTime >= buildTime - 1e-8) build(i, r.level);
   }
+  function approveResolution(round) {
+    const routes = get(), c = routes[0].council;
+    if (store.conflict || round !== c.round || c.approved) return;
+    const result = resolution(routes);
+    if (!result?.current) return;
+    const { key, i, j } = result.motion;
+    if (projects[key] && (check(i, key) || fundingGap(projects[key].cost, balance()))) return;
+    // Each existing transaction persists the decision with its effect.
+    c.approved = true;
+    if (key === 'relief') togglePact(Math.min(i, j), Math.max(i, j), 'approve');
+    else if (works[key]) toggleWork(i, key);
+    else expand(i, key);
+  }
+  function togglePact(i, j, action = 'toggle') {
+    const routes = get();
+    if (store.conflict || !Number.isInteger(i) || !Number.isInteger(j) ||
+        i >= j || !routes[i]?.level || !routes[j]?.level) return;
+    const p = routes[i].pacts[j];
+    if (disputed(p)) {
+      if (action !== 'mediate' || p.mediation) return;
+      p.mediation = mediationSeconds;
+      save();
+      return;
+    }
+    if (p.requester !== null) {
+      if (action === 'dismiss') p.strain++;
+      if (action !== 'approve' && action !== 'dismiss') return;
+      p.requester = null;
+    } else if (action !== 'toggle') return;
+    const stop = p.active || p.talks || action === 'dismiss';
+    p.cooldown = stop ? termSeconds : 0;
+    p.talks = stop ? 0 : talksSeconds;
+    p.active = p.declined = false;
+    save();
+  }
   function bookFestival(i) {
     const r = get()[i];
     if (!r?.level || store.conflict || r.residents.length < 2 || r.community.since < 2) return;
@@ -214,9 +253,28 @@ export function createRegion(store) {
     save(lines[i].name + ' · ' + item + price + ' cr');
     return null;
   }
+  function toggleBarter(i) {
+    const routes = get();
+    if (store.conflict || !Number.isInteger(i) || !routes[i]?.level || !routes[mills[i].to].level) return;
+    const s = routes[i].supply;
+    if (s.enabled) return;
+    s.barter = !s.barter;
+    save();
+  }
+  function buildDepot(i) {
+    const routes = get();
+    if (store.conflict || !Number.isInteger(i) || !routes[i]?.level || !routes[mills[i].to].level) return;
+    const s = routes[i].supply, partner = routes[mills[i].to].supply;
+    if (!s.barter || s.depot || s.building || s.output < 2 || partner.output < 2) return;
+    s.output -= 2;
+    partner.output -= 2;
+    s.building = depotTime;
+    save(lines[i].name + ' → ' + lines[mills[i].to].name + ' · Joint depot · 2 exports each');
+  }
   function toggleSupply(i) {
     const r = get()[i];
     if (!r?.level || store.conflict) return;
+    if (r.supply.barter) return;
     r.supply.enabled = !r.supply.enabled;
     save();
   }
@@ -285,5 +343,5 @@ export function createRegion(store) {
     }
     if (changed) save();
   }
-  return { get, check, build, expand, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
+  return { get, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
 }

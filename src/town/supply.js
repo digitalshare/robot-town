@@ -1,3 +1,5 @@
+import { advanceCouncil } from './regionalCouncil.js';
+import { advanceDiplomacy, requestAid, reviewProposals, surplus } from './diplomacy.js';
 import { kitDemand } from './community.js';
 // Regional industry has its own warehouses and short-haul service.
 // Nothing here debits the town or changes a paid train's manifest.
@@ -8,6 +10,8 @@ export const mills = [
 ];
 export const batchTime = 30;
 export const haulTime = 12;
+export const expressTime = 8;
+export const depotTime = 20;
 export const capacity = 6;
 export const storageLimit = r => r.warehouse ? capacity + 4 : capacity;
 export const serviceTime = 60;
@@ -35,12 +39,11 @@ function serviceResidents(r) {
     s.input--;
     s.kits += kitYield;
   }
-  // A shared kit covers both housemates. Serve households first, and
-  // report the number of residents missed, not the number of kits short.
-  const shared = Math.min(s.kits, r.community.households.length);
-  s.unserved = Math.max(0, r.residents.length - s.kits - shared);
+  const shortage = Math.max(0, demand - s.kits);
   s.kits = Math.max(0, s.kits - demand);
   s.service = 0;
+  s.unserved = 0;
+  return shortage;
 }
 
 export function restoreSupply(routes, raw) {
@@ -49,7 +52,15 @@ export function restoreSupply(routes, raw) {
     const bounded = (value, max, fallback = 0) =>
       Number.isInteger(value) && value >= 0 && value <= max ? value : fallback;
     const transit = old?.transit;
+    const linked = r.level && routes[mills[i].to].level;
+    const depot = !!linked && old?.depot === true;
+    const building = old?.building;
     r.supply = {
+      barter: !!linked && !old?.enabled && old?.barter === true,
+      exchanges: linked ? bounded(old?.exchanges, 1e8) : 0,
+      depot,
+      building: linked && !depot && Number.isFinite(building) && building > 0 && building <= depotTime ? building : 0,
+      duration: depot && old?.duration === expressTime && transit <= expressTime ? expressTime : haulTime,
       enabled: old?.enabled === true,
       input: bounded(old?.input, storageLimit(r), 2),
       output: bounded(old?.output, storageLimit(r)) & ~1,
@@ -68,34 +79,69 @@ export function dispatchBlock(routes, i) {
   const mill = mills[i];
   const destination = routes[mill.to];
   if (s.transit) return 'In transit · ' + Math.ceil(s.transit) + 's';
-  if (!s.enabled) return 'Dispatch off';
+  if (!s.enabled && !s.barter) return 'Dispatch off';
   if (!destination.level) return 'Destination undeveloped';
   if (destination.supply.input > storageLimit(destination) - 2) return 'Destination stocked';
+  if (s.barter) {
+    if (destination.supply.input > 1) return 'Partner has enough inputs';
+    if (!surplus(destination)) return 'Partner needs its kits';
+    if (s.kits >= kitYield) return 'Kit storage full';
+  }
   if (s.output < 2) return 'Waiting for output';
   return null;
 }
 
 export function advanceSupply(routes, dt) {
   let changed = false;
+  const quorum = routes.filter(r => r.level).length >= 2;
   // Advance to the next arrival or completed batch. A delivery at the end
   // of a tick cannot retroactively power production during that tick.
   while (dt > 0) {
     let step = dt;
-    for (const [i, r] of routes.entries()) {
-      if (!r.level) continue;
-      const s = r.supply;
-      if (!dispatchBlock(routes, i)) {
+    if (quorum) step = Math.min(step, routes[0].council.remaining);
+    // A kit payment can free storage or fund another link. Resolve
+    // these departures before advancing time. Each drone launches once.
+    let paid;
+    do {
+      paid = false;
+      for (const [i, r] of routes.entries()) {
+        if (!r.level || dispatchBlock(routes, i)) continue;
+        const s = r.supply;
+        if (s.barter) {
+          routes[mills[i].to].supply.kits--;
+          s.kits++;
+          s.exchanges = Math.min(1e8, s.exchanges + 1);
+          paid = true;
+        }
         s.output -= 2;
-        s.transit = haulTime;
+        s.duration = s.depot ? expressTime : haulTime;
+        s.transit = s.duration;
         changed = true;
       }
-      step = Math.min(step, serviceTime - s.service);
+    } while (paid);
+    for (const r of routes) {
+      if (!r.level) continue;
+      const s = r.supply;
+      step = Math.min(step, serviceTime - s.service, r.government.remaining);
+      for (const p of Object.values(r.pacts)) {
+        if (p.mediation) step = Math.min(step, p.mediation);
+        if (p.talks) step = Math.min(step, p.talks);
+      }
+      if (s.building) step = Math.min(step, s.building);
       if (s.transit) step = Math.min(step, s.transit);
       if (s.input && s.output < storageLimit(r)) step = Math.min(step, batchTime - s.progress);
     }
     for (const r of routes) {
       if (!r.level) continue;
       const s = r.supply;
+      if (s.building) {
+        s.building -= step;
+        if (s.building <= 1e-8) {
+          s.building = 0;
+          s.depot = true;
+          changed = true;
+        }
+      }
       if (s.input && s.output < storageLimit(r)) {
         s.progress += step;
         if (s.progress >= batchTime - 1e-8) {
@@ -118,14 +164,29 @@ export function advanceSupply(routes, dt) {
         changed = true;
       }
     }
-    for (const r of routes) {
+    if (advanceDiplomacy(routes, step)) changed = true;
+    // Settle all local claims before releasing any surplus to partners.
+    const requests = [];
+    let serviced = false;
+    for (const [i, r] of routes.entries()) {
       if (!r.level) continue;
       r.supply.service += step;
       if (r.supply.service >= serviceTime - 1e-8) {
-        serviceResidents(r);
+        serviced = true;
+        const shortage = serviceResidents(r);
+        if (shortage) requests.push({ i, shortage });
         changed = true;
       }
     }
+    for (const { i, shortage } of requests) {
+      const r = routes[i];
+      const missing = requestAid(routes, i, shortage);
+      const served = kitDemand(r) - missing;
+      // A household kit serves two residents. Households have priority.
+      r.supply.unserved = r.residents.length - served - Math.min(served, r.community.households.length);
+    }
+    if (serviced) reviewProposals(routes, requests);
+    if (quorum && advanceCouncil(routes, step)) changed = true;
     dt -= step;
   }
   return changed;

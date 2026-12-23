@@ -55,6 +55,38 @@ In **Economy → Regions**, develop a mapped site to welcome the first operator.
 - **View interior** opens a live 3D cutaway. Select a WR number to inspect the robot's origin, berth, occupation and activity. Residents take staggered 60-second shifts, moving between charging bays, work consoles and the commons. Use **Leave interior** to restore the buildings or **Town center** to return home.
 - Regional residents never consume town housing, join the crew or vote in council elections. Legacy districts start with one resident per original bed. Identities, workshop status and shift progress survive reloads and transfers. Population changes pause while away.
 
+## Regional assembly
+
+Open **Economy → Regions → Regional assembly** to see each settlement's delegate, election result and available service kits. Every 180 seconds of simulation time, residents vote for their closest local friend or themselves if they have no local friend. The lowest resident ID breaks a tie. A settlement holds an immediate election if its delegate moves away.
+
+### Regional council
+
+With two or more developed sites, delegates vote every 60 seconds of active play. Each casts one vote for a specific project or relief request. The panel shows the last ballots and time to the next vote. A proposal needs more than half the votes. A split vote leaves the decision open until the next session.
+
+Delegates prioritize pending relief requests, then weigh housing and job shortages against warehouse loads and rail traffic. They favor local projects. Hosts favor dormitories, Loyal delegates favor warehouses and Adventurous delegates favor substations. If there is no eligible proposal, delegates abstain.
+
+A vote alone grants no permissions. **Build now** pays for the indicated dormitory or workshop immediately while protecting construction reserves. **Approve once** uses the regular infrastructure timer and charges at completion. **Approve relief talks** starts negotiations for the named pair. Approval is available once per session while the proposal remains eligible. You can still manage projects and aid directly. Reloading restores the latest ballots and countdown.
+
+### Mutual aid
+
+Develop two sites and select **Propose mutual aid**. After 15 seconds, delegates agree if either settlement has spare kits, the two share a friendship or they have exchanged aid before. You can cancel talks, retry a declined proposal or end an agreement at any time.
+
+If residents miss service after existing aid, their delegate can request help from one settlement with spare kits. Each kit delivered in either direction earns one trust point up to three. Delegates choose by trust first, regional reputation second and spare kits third. A pending count appears on **Regional assembly**. Select **Approve talks** to start the usual negotiation. A request alone never authorizes transfers.
+
+Requests clear at a service check if the shortage ends or the proposed partner runs out of surplus. **Dismiss**, **Cancel talks** and **End agreement** pause new requests between those two sites for 180 seconds. You can still propose aid manually during that time unless a dispute is open.
+
+When service is due, all sites serve their own residents first, starting with households. A partner can cover one missing kit per service cycle, rising to two after three kits have crossed between the pair in either direction combined. Donors reserve enough kits for their next service. Loyal delegates reserve one extra. Aid uses local stock only and leaves credits and freight untouched.
+
+Older saves elect delegates automatically and start without agreements. Reloading restores pending requests, cooldowns, elections, talks and active agreements. Importing a town keeps election results and transfer counts but clears pending requests, cancels talks and ends agreements.
+
+### Reputation and reconciliation
+
+The Regional assembly shows each settlement’s reputation out of 100. Every settlement starts at 50 and earns five points per donated service kit, two per outgoing barter exchange and ten for opening its outbound joint depot. Older saves receive credit for recorded contributions. The score is capped at 100 before penalties.
+
+A negotiation that ends in a refusal or a request you dismiss adds one setback to the pair. Each setback costs both settlements ten reputation points. Canceling talks or ending an agreement carries no penalty. After one setback, the pair is **Strained**. A successful aid delivery clears that setback.
+
+Two setbacks open a **Dispute**. The pair cannot request or negotiate new aid. Other partnerships, barter and construction continue. Choose **Start mediation** on the pair’s card. After 30 seconds of active play, both settlements recover the lost points and can request aid again. Mediation clears the pair’s cooldown and preserves its trust history. It costs nothing and grants no aid permission. Disputes and mediation progress survive reloads and town imports.
+
 ## Community life
 
 Open **Economy → Regions → View interior** at a developed site and select a resident. The Community panel shows their housemate, contacts and connection points. Friends living elsewhere have their current settlement listed beside their names.
@@ -116,7 +148,15 @@ Under **Economy → Regions → Supply network**, use **Auto-send** on each deve
 | Relay Basin | 1 alloy | 2 goods | Glass Flats |
 | Glass Flats | 1 good | 2 power | Copper Ridge |
 
-Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots, or ten with a warehouse. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A cargo drone carries each shipment for 12 seconds. Choose **Follow cargo drone** on the sending card during flight. The camera returns to the map on delivery or when you press Escape. Saved flights resume from their recorded position. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
+Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots, or ten with a warehouse. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A standard cargo flight takes 12 seconds. Choose **Follow cargo drone** on the sending card during flight. The camera returns to the map on delivery or when you press Escape. Saved flights resume from their recorded position. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
+
+### Barter agreements and joint depots
+
+Develop both ends of a link and open **Economy → Regions → Supply network**. Stop auto-send on the sending mill, then choose **Sign barter agreement**. The two dispatch modes are mutually exclusive. When the receiving mill has at most one input and can spare a kit, the sending mill dispatches two exports. It receives one service kit at launch and needs room in its eight-kit store. The buyer keeps enough for its next service plus one extra under a Loyal delegate. Neither town credits nor paid freight trips change.
+
+With an agreement in place, choose **Build joint depot** to spend two exports from each mill immediately. If either mill lacks stock, neither pays. After 20 seconds of active play, new flights on that link take eight seconds, including auto-send flights. An airborne drone keeps its original arrival time.
+
+**End barter** stops new exchanges. Construction and flights already paid for finish normally. Reloading preserves agreements. Importing a town disables future barter and keeps paid projects, depots, exchanges and cargo in transit.
 
 **Regional market.** Buy one input for a mill or sell two exports from its warehouse. The buttons show the total town credit cost or payout. Purchases cost more when local supplies run low, population grows or residents miss service. Export prices rise when output is scarce or the next settlement needs supplies. Incoming cargo reserves two slots and counts toward destination supply. An outdated price is rejected and the ledger records completed trades.
 
@@ -191,11 +231,15 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 
 ## Development checks
 
+- `npm run verify:regional-council` checks quorum, voting, approvals, stale proposals and save recovery.
+- `npm run verify:diplomacy` checks elections, migration, talks, aid reserves, reputation, disputes, mediation and save compatibility.
+- `npm run verify:assembly-view` checks the assembly controls and an automatic transfer in Chromium.
 - `npm run verify:community` checks meetings, friendships, household formation, migration and save recovery.
 - `npm run verify:community-view` checks gatherings and the resident picker in Chromium. Add `-- --festival` to check booking, lanterns and the Host bonus.
 - `npm run verify:construction` checks the infrastructure board, stage permissions and the exterior construction view in Chromium.
 - `npm run verify:planning` covers stage gates, infrastructure, construction animation, demand, competing plans, reserves, cancellation, manual overrides, reloads and import safety.
-- `npm run verify:supply` checks supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
+- `npm run verify:barter-view` exercises the agreement and depot controls in Chromium.
+- `npm run verify:supply` checks barter, joint depots, supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.

@@ -1,3 +1,4 @@
+import { elect } from './diplomacy.js';
 import { relocate, gatheringWeight, festivalActive, personality, contacts, mate, civicTarget } from './community.js';
 
 // Residents live exclusively on regional routes. Array order assigns permanent
@@ -94,6 +95,8 @@ export function settle(routes, i) {
   const bot = source ? source.residents.splice(choice.j, 1)[0] : recruit(routes, i);
   if (source) relocate(source, r, bot.id);
   r.residents.push(bot);
+  if (source?.government.leader === bot.id) elect(source);
+  if (!r.government.leader) elect(r);
   return { bot, from: routes.indexOf(source), friend: choice?.priority === 0 ? choice.friend : null };
 }
 

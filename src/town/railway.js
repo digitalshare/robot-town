@@ -194,7 +194,7 @@ export function createRailway(store, parent) {
       }
       stations[i].group.userData.updateSites?.(r);
       train.update(r);
-      freight[i].update(r.supply.transit);
+      freight[i].update(r.supply.transit, r.supply.duration);
       const gathering = gatheringWeight(r);
       const festival = festivalActive(r);
       stations[i].lights?.(festival, r.time);

@@ -1332,3 +1332,22 @@ select.object-field__input optgroup {
 #rail-community .sim-row button { width: auto; flex: 1; }
 #rail-contacts { list-style: none; margin: 6px 0; padding: 0; font-size: 12px; color: #adc7d3; }
 #rail-contacts li { padding: 5px 0; border-top: 1px solid #345a68; }
+#rail-diplomacy { width: 100%; margin-top: 6px; }
+#rail-assembly .delegate, #rail-assembly .pact { padding: 10px; margin: 8px 0; border: 1px solid #345a68; border-radius: 10px; background: #12303d; }
+#rail-assembly .delegate { border-left: 3px solid #89f0db; }
+#rail-assembly :is(.delegate, .pact) p { margin: 4px 0; }
+#rail-assembly button { width: 100%; margin-top: 6px; }
+#rail-assembly .pact.pending { border-color: #ffd68a; }
+#rail-assembly .pending p:first-of-type { color: #ffd68a; }
+#rail-assembly .pending button { width: 48%; }
+#rail-assembly .pending button:last-child { margin-left: 4%; }
+
+#rail-mills .mill-link { border-top: 1px solid #345a68; margin-top: 10px; }
+#rail-mills .mill-link p { color: #9fe5d4; }
+
+#rail-council { background: #173541; border: 1px solid #5a9fad; border-radius: 10px; padding: 10px; }
+#rail-council strong { display: block; color: #89f0db; margin-top: 6px; }
+#rail-council p { margin: 5px 0; }
+
+#rail-assembly .pact.disputed { border-color: #ee997a; }
+#rail-assembly .disputed p:first-of-type { color: #ffbda5; }

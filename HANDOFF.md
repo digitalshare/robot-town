@@ -1,4 +1,4 @@
-# Robot Town handoff through Phase 18
+# Robot Town handoff through Phase 19
 
 Start with [the simulation guide](SIMULATION.md) for controls, economy rules, save behavior, test coverage and Blender export commands. The app runs in a browser with Three.js, Rapier and Web Audio. Generated geometry is tracked. Blender is optional for normal development.
 
@@ -47,3 +47,25 @@ Regional residents meet in the commons. Under **Economy → Regions → View int
 The settlement clock in `src/town/region.js` orders migration and meetings. `src/town/community.js` stores each bond once with the lower ID's current settlement. Moves transfer those records and dissolve local households. Keep the crew partnership system separate. Run `npm run verify:community` and `npm run verify:community-view`.
 
 Select **Host festival next gathering** after two ordinary meetings or wait for the community hall to host after three. Run `npm run verify:community-view -- --festival` for the festival screenshot and UI checks. Traits are derived from permanent IDs in `community.js`. `population.js` ranks movers by need and friendship. `supply.js` allocates shared kits to households first.
+
+## Phase 19 — Regional governments, diplomacy and cooperation
+
+The first release on `phase-19-diplomacy` adds elected delegates and opt-in mutual aid. Open **Economy → Regions → Regional assembly** with two developed sites. Propose aid with spare kits, wait 15 seconds and check the directional counts when a partner runs short.
+
+`src/town/diplomacy.js` handles elections, agreements and reserves. Each pair has one record on the lower indexed route. In `supply.js`, process all simultaneous local claims before requesting aid. `population.js` replaces delegates who move away. `townStore.js` clears permissions on import. The panel lives in `src/ui/assembly.js`.
+
+Run `npm run verify:diplomacy` and `npm run verify:assembly-view`. The latter saves `shots/assembly.png` and `shots/assembly-request.png`.
+
+Delegates now request aid after missed service. Review proposals after all transfers settle. Trust derives from delivered kits and affects partner selection. The requesting route can be index zero, so check explicitly for null. Only player approval starts talks. Dismissal or withdrawal suppresses automatic proposals for a term.
+
+Barter agreements and joint depots live under **Economy → Regions → Supply network**. Each sending mill owns the record for its directed link. `src/town/supply.js` checks the buyer's kit reserve and settles payment at departure. `src/town/region.js` deducts both depot contributions together. Preserve the duration recorded at launch when drawing drones, including flights that span a depot opening. Imported towns retain funded construction and disable future barter.
+
+Run `npm run verify:supply` for reserve, timing, import and flight checks. Run `npm run verify:barter-view` for the controls and `shots/barter.png`.
+
+The regional council in `src/town/regionalCouncil.js` is separate from the town council. Its single saved clock and latest ballots live on route zero, even when that site is undeveloped. `advanceSupply` splits ticks at session boundaries and runs voting after local service and aid. `approveResolution` in `region.js` checks the session and current eligibility before calling the existing build, public works or negotiation transaction. Votes never authorize spending on their own.
+
+Run `npm run verify:regional-council` and `npm run verify:assembly-view`. The browser scenario captures `shots/regional-council.png` and approves a unanimous relief proposal.
+
+Reputation is derived in `src/town/diplomacy.js` from donated kits, outgoing barter, completed outbound depots and setbacks on each bilateral pact. Trust remains specific to a pair. Two failed negotiations or dismissed requests block aid until the player starts mediation in **Regional assembly**. The supply clock handles the 30-second timer. Reconciliation never authorizes transfers.
+
+Run `npm run verify:diplomacy` for reputation, disputes, ranking, import and mediation. The assembly browser test also captures `shots/dispute.png` and starts mediation.
