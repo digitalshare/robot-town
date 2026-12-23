@@ -1,6 +1,6 @@
 import { el } from './dom.js';
 import { personality } from '../town/community.js';
-import { surplus, trust, willing } from '../town/diplomacy.js';
+import { surplus, trust, willing, disputed, reputation, mediationSeconds } from '../town/diplomacy.js';
 import { resolution } from '../town/regionalCouncil.js';
 import { fundingGap, works } from '../town/planning.js';
 import { projects, residentName } from '../town/population.js';
@@ -79,7 +79,7 @@ export function setupAssembly(find, railway, store, render) {
       title.textContent = line.name + ' · ' + residentName({ id: g.leader }) + ' · ' + personality(g.leader).name;
       vote.textContent = 'Term ' + g.term + ' · ' + g.votes + '/' + g.turnout + ' votes · Election in ' +
         Math.ceil(g.remaining) + 's';
-      supplies.textContent = r.supply.kits + ' kits · ' + surplus(r) + ' available for aid';
+      supplies.textContent = 'Reputation ' + reputation(routes, i) + '/100 · ' + r.supply.kits + ' kits · ' + surplus(r) + ' available for aid';
     };
   });
 
@@ -93,8 +93,9 @@ export function setupAssembly(find, railway, store, render) {
         render();
       } });
       const approve = decision('Approve talks', 'approve'), dismiss = decision('Dismiss', 'dismiss');
+      const mediate = decision('Start mediation · ' + mediationSeconds + 's', 'mediate');
       const card = el('div', { className: 'pact' },
-        el('b', { text: lines[i].name + ' ↔ ' + lines[j].name }), status, history, button, approve, dismiss);
+        el('b', { text: lines[i].name + ' ↔ ' + lines[j].name }), status, history, button, mediate, approve, dismiss);
       find('pacts').append(card);
       agreements.push(routes => {
         card.hidden = !routes[i].level || !routes[j].level;
@@ -103,16 +104,21 @@ export function setupAssembly(find, railway, store, render) {
         const established = trust(p) === 3;
         const pending = p.requester !== null;
         card.classList.toggle('pending', pending);
-        button.hidden = pending;
+        card.classList.toggle('disputed', disputed(p));
+        button.hidden = pending || disputed(p);
+        mediate.hidden = !disputed(p) || !!p.mediation;
+        mediate.disabled = store.conflict;
         approve.hidden = dismiss.hidden = !pending;
         approve.disabled = dismiss.disabled = store.conflict;
-        status.textContent = pending ?
+        status.textContent = p.mediation ? 'Mediating · ' + Math.ceil(p.mediation) + 's remaining' :
+          disputed(p) ? 'Dispute · New aid talks paused until reconciliation.' :
+          pending ?
           lines[p.requester].name + ' requests aid · ' + routes[p.requester].supply.unserved + ' missed service' :
           p.active ? (established ? 'Established · 2 kits per emergency' : 'Active · 1 kit per emergency') :
           p.talks ? 'Negotiating · ' + Math.ceil(p.talks) + 's' :
           willing(routes, i, j) ? 'Delegates ready' :
           (p.declined ? 'Declined. ' : '') + 'Needs surplus kits, a shared friendship or previous aid.';
-        history.textContent = 'Trust ' + trust(p) + '/3 · Kits sent → ' + p.sent + ' · ← ' + p.received;
+        history.textContent = (p.strain === 1 ? 'Strained · ' : '') + 'Trust ' + trust(p) + '/3 · Kits sent → ' + p.sent + ' · ← ' + p.received;
         button.disabled = store.conflict;
         button.textContent = p.active ? 'End agreement' : p.talks ? 'Cancel talks' : 'Propose mutual aid';
         button.setAttribute('aria-pressed', String(p.active || p.talks > 0));
@@ -121,7 +127,9 @@ export function setupAssembly(find, railway, store, render) {
   }
   return routes => {
     const pending = routes.reduce((n, r) => n + Object.values(r.pacts).filter(p => p.requester !== null).length, 0);
-    toggle.textContent = 'Regional assembly' + (pending ? ' · ' + pending + ' pending' : '');
+    const disputes = routes.reduce((n, r) => n + Object.values(r.pacts).filter(disputed).length, 0);
+    toggle.textContent = 'Regional assembly' + (pending ? ' · ' + pending + ' pending' : '') +
+      (disputes ? ' · ' + disputes + (disputes === 1 ? ' dispute' : ' disputes') : '');
     if (panel.hidden) return;
     renderCouncil(routes);
     for (const update of delegates) update(routes);

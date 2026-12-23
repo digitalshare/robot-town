@@ -124,6 +124,7 @@ export function advanceSupply(routes, dt) {
       const s = r.supply;
       step = Math.min(step, serviceTime - s.service, r.government.remaining);
       for (const p of Object.values(r.pacts)) {
+        if (p.mediation) step = Math.min(step, p.mediation);
         if (p.talks) step = Math.min(step, p.talks);
       }
       if (s.building) step = Math.min(step, s.building);

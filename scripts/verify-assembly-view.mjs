@@ -11,6 +11,7 @@ for (const site of state.missions.regions) site.mapped = true;
 state.region[0] = { level: 1, council: { remaining: .5 }, pacts: { 1: { talks: .25 } } };
 state.region[1] = { level: 1, supply: { kits: 0, input: 0, service: 59.5 } };
 state.region[2] = structuredClone(state.region[1]);
+state.region[1].pacts = { 2: { strain: 2 } };
 town.save();
 const server = await createServer({ server: { host: '127.0.0.1', port: 5219, hmr: false } });
 let browser;
@@ -42,7 +43,7 @@ try {
   await button.evaluate(node => node.click());
   assert.equal(await button.textContent(), 'Cancel talks');
   // Glass Flats missed service at the same time as the approved transfer.
-  assert.equal(await page.locator('#rail-diplomacy').textContent(), 'Regional assembly · 1 pending');
+  assert.equal(await page.locator('#rail-diplomacy').textContent(), 'Regional assembly · 1 pending · 1 dispute');
   const proposal = page.locator('.pact.pending');
   assert.match(await proposal.innerText(), /Glass Flats requests aid/);
   assert.match(await proposal.innerText(), /Trust 0\/3/);
@@ -56,8 +57,15 @@ try {
   assert.match(await council.innerText(), /Approved this session/);
   assert.match(await page.locator('.pact').nth(1).innerText(), /Negotiating/);
   assert.equal(await page.locator('.pact.pending').count(), 0);
+  const dispute = page.locator('.pact.disputed');
+  assert.match(await dispute.innerText(), /Dispute/);
+  assert.match(await page.locator('.delegate').nth(1).innerText(), /Reputation 30\/100/);
+  await dispute.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: 'shots/dispute.png' });
+  await dispute.getByText('Start mediation', { exact: false }).click({ timeout: 60000 });
+  assert.match(await dispute.innerText(), /Mediating/);
   assert.deepEqual(errors, []);
-  console.log('PASS assembly delegates, automatic aid, withdrawal and proposal controls');
+  console.log('PASS assembly delegates, automatic aid, withdrawal, proposals and mediation');
 } finally {
   await browser?.close();
   await server.close();

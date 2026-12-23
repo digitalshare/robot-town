@@ -71,13 +71,21 @@ A vote alone grants no permissions. **Build now** pays for the indicated dormito
 
 Develop two sites and select **Propose mutual aid**. After 15 seconds, delegates agree if either settlement has spare kits, the two share a friendship or they have exchanged aid before. You can cancel talks, retry a declined proposal or end an agreement at any time.
 
-If residents miss service after existing aid, their delegate can request help from one settlement with spare kits. Each kit delivered in either direction earns one trust point up to three. Delegates prefer the most trusted eligible partner, then the largest surplus. A pending count appears on **Regional assembly**. Select **Approve talks** to start the usual negotiation. A request alone never authorizes transfers.
+If residents miss service after existing aid, their delegate can request help from one settlement with spare kits. Each kit delivered in either direction earns one trust point up to three. Delegates choose by trust first, regional reputation second and spare kits third. A pending count appears on **Regional assembly**. Select **Approve talks** to start the usual negotiation. A request alone never authorizes transfers.
 
-Requests clear at a service check if the shortage ends or the proposed partner runs out of surplus. **Dismiss**, **Cancel talks** and **End agreement** pause new requests between those two sites for 180 seconds. You can still propose aid manually during that time.
+Requests clear at a service check if the shortage ends or the proposed partner runs out of surplus. **Dismiss**, **Cancel talks** and **End agreement** pause new requests between those two sites for 180 seconds. You can still propose aid manually during that time unless a dispute is open.
 
 When service is due, all sites serve their own residents first, starting with households. A partner can cover one missing kit per service cycle, rising to two after three kits have crossed between the pair in either direction combined. Donors reserve enough kits for their next service. Loyal delegates reserve one extra. Aid uses local stock only and leaves credits and freight untouched.
 
 Older saves elect delegates automatically and start without agreements. Reloading restores pending requests, cooldowns, elections, talks and active agreements. Importing a town keeps election results and transfer counts but clears pending requests, cancels talks and ends agreements.
+
+### Reputation and reconciliation
+
+The Regional assembly shows each settlement’s reputation out of 100. Every settlement starts at 50 and earns five points per donated service kit, two per outgoing barter exchange and ten for opening its outbound joint depot. Older saves receive credit for recorded contributions. The score is capped at 100 before penalties.
+
+A negotiation that ends in a refusal or a request you dismiss adds one setback to the pair. Each setback costs both settlements ten reputation points. Canceling talks or ending an agreement carries no penalty. After one setback, the pair is **Strained**. A successful aid delivery clears that setback.
+
+Two setbacks open a **Dispute**. The pair cannot request or negotiate new aid. Other partnerships, barter and construction continue. Choose **Start mediation** on the pair’s card. After 30 seconds of active play, both settlements recover the lost points and can request aid again. Mediation clears the pair’s cooldown and preserves its trust history. It costs nothing and grants no aid permission. Disputes and mediation progress survive reloads and town imports.
 
 ## Community life
 
@@ -224,7 +232,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 ## Development checks
 
 - `npm run verify:regional-council` checks quorum, voting, approvals, stale proposals and save recovery.
-- `npm run verify:diplomacy` checks elections, migration, talks, simultaneous service, reserves and save compatibility.
+- `npm run verify:diplomacy` checks elections, migration, talks, aid reserves, reputation, disputes, mediation and save compatibility.
 - `npm run verify:assembly-view` checks the assembly controls and an automatic transfer in Chromium.
 - `npm run verify:community` checks meetings, friendships, household formation, migration and save recovery.
 - `npm run verify:community-view` checks gatherings and the resident picker in Chromium. Add `-- --festival` to check booking, lanterns and the Host bonus.

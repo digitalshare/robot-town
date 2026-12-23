@@ -3,7 +3,7 @@ import { createTownStore } from '../src/town/townStore.js';
 import { createRegion, regionState } from '../src/town/region.js';
 import { settle } from '../src/town/population.js';
 import { advanceSupply } from '../src/town/supply.js';
-import { surplus, trust, willing } from '../src/town/diplomacy.js';
+import { surplus, trust, willing, reputation, disputed } from '../src/town/diplomacy.js';
 
 let raw, town, rail;
 const storage = { getItem: () => raw, setItem: (_, data) => { raw = data; } };
@@ -123,7 +123,7 @@ assert.equal(pact().sent, 5);
 const bad = regionState([{ level: 1, government: { leader: 999, term: 5 },
   pacts: { 1: { active: 'yes', sent: -1, talks: 900 } } }, empty], town.getState().missions);
 assert.equal(bad[0].government.leader, 1);
-assert.deepEqual(bad[0].pacts[1], { active: false, sent: 0, received: 0, declined: false, requester: null, cooldown: 0, talks: 0 });
+assert.deepEqual(bad[0].pacts[1], { active: false, sent: 0, received: 0, declined: false, requester: null, cooldown: 0, talks: 0, strain: 0, mediation: 0 });
 // A familiar partner wins over a larger warehouse. No permission is implied.
 const stocked = { level: 1, supply: { kits: 8, input: 0 } };
 start(empty, stocked, { level: 1, supply: { kits: 5, input: 0 } });
@@ -167,3 +167,89 @@ rail.tick(60);
 assert.equal(pact().requester, null);
 assert.equal(pact().sent, 0);
 console.log('PASS local elections, migration, negotiation, protected aid, trust, withdrawal, reload and imports');
+
+// Failed negotiations strain relations. A dispute survives save and import,
+// and reconciliation grants no agreement or spending permission.
+start(empty, empty);
+const standing = i => reputation(rail.get(), i);
+assert.equal(standing(0), 50);
+for (const score of [40, 30]) {
+  rail.togglePact(0, 1);
+  rail.tick(15);
+  reload();
+  assert.equal(standing(0), score);
+  assert.equal(standing(1), score);
+}
+assert.ok(disputed(pact()));
+site(0).supply.kits = 8;
+assert.equal(willing(rail.get(), 0, 1), false);
+rail.togglePact(0, 1);
+assert.equal(pact().talks, 0);
+rail.tick(30);
+assert.equal(pact().requester, null);
+rail.togglePact(0, 1, 'mediate');
+rail.tick(11);
+rail.togglePact(0, 1, 'mediate');
+assert.equal(pact().mediation, 19);
+town.save();
+reload();
+assert.equal(pact().mediation, 19);
+town.prepareImport(town.exportTown())();
+reload();
+rail.tick(18);
+assert.ok(disputed(pact()));
+rail.tick(1);
+assert.equal(pact().strain, 0);
+assert.equal(pact().active, false);
+assert.equal(pact().talks, 0);
+assert.equal(standing(0), 50);
+assert.ok(willing(rail.get(), 0, 1));
+
+// Repeated dismissals trigger the same process. Ordinary withdrawals
+// are free, and a delivered kit repairs a single setback.
+start(stocked, empty);
+rail.tick(60);
+rail.togglePact(0, 1, 'dismiss');
+rail.tick(180);
+assert.equal(pact().requester, 1);
+rail.togglePact(0, 1, 'dismiss');
+assert.ok(disputed(pact()));
+rail.togglePact(0, 1, 'mediate');
+rail.tick(30);
+assert.equal(pact().cooldown, 0);
+rail.tick(30);
+rail.togglePact(0, 1, 'dismiss');
+assert.equal(standing(0), 40);
+rail.togglePact(0, 1);
+rail.tick(60);
+assert.equal(pact().strain, 0);
+assert.equal(standing(0), 55);
+assert.equal(standing(1), 50);
+rail.togglePact(0, 1);
+assert.equal(standing(0), 55);
+
+// A respected exporter wins over a better stocked partner at equal trust.
+start(empty, stocked, { level: 1, supply: { input: 0, kits: 5, depot: true, exchanges: 3 } });
+assert.equal(standing(2), 66);
+rail.tick(60);
+assert.equal(preferred().requester, 0);
+assert.equal(pact().requester, null);
+site(0).pacts[2].received = 20;
+assert.equal(standing(2), 100);
+assert.equal(standing(0), 50);
+
+// A disputed link can keep trading, even while mediation is underway.
+start({ level: 1, supply: { input: 0, output: 2, kits: 3, barter: true },
+  pacts: { 1: { strain: 2, active: true, talks: 8, mediation: 99 } } }, stocked);
+assert.equal(pact().mediation, 0);
+assert.equal(pact().active, false);
+assert.equal(pact().talks, 0);
+rail.togglePact(0, 1, 'mediate');
+const split = structuredClone(rail.get());
+advanceSupply(rail.get(), 60);
+for (let i = 0; i < 60; i++) advanceSupply(split, 1);
+assert.deepEqual(rail.get(), split);
+assert.equal(site(0).supply.exchanges, 1);
+assert.equal(standing(0), 52);
+assert.equal(pact().active, false);
+console.log('PASS reputation, aid ranking, disputes, mediation, trade continuity and save recovery');

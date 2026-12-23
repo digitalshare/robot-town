@@ -1,4 +1,4 @@
-# Robot Town handoff — Phase 19 in progress
+# Robot Town handoff through Phase 19
 
 Start with [the simulation guide](SIMULATION.md) for controls, economy rules, save behavior, test coverage and Blender export commands. The app runs in a browser with Three.js, Rapier and Web Audio. Generated geometry is tracked. Blender is optional for normal development.
 
@@ -65,3 +65,7 @@ Run `npm run verify:supply` for reserve, timing, import and flight checks. Run `
 The regional council in `src/town/regionalCouncil.js` is separate from the town council. Its single saved clock and latest ballots live on route zero, even when that site is undeveloped. `advanceSupply` splits ticks at session boundaries and runs voting after local service and aid. `approveResolution` in `region.js` checks the session and current eligibility before calling the existing build, public works or negotiation transaction. Votes never authorize spending on their own.
 
 Run `npm run verify:regional-council` and `npm run verify:assembly-view`. The browser scenario captures `shots/regional-council.png` and approves a unanimous relief proposal.
+
+Reputation is derived in `src/town/diplomacy.js` from donated kits, outgoing barter, completed outbound depots and setbacks on each bilateral pact. Trust remains specific to a pair. Two failed negotiations or dismissed requests block aid until the player starts mediation in **Regional assembly**. The supply clock handles the 30-second timer. Reconciliation never authorizes transfers.
+
+Run `npm run verify:diplomacy` for reputation, disputes, ranking, import and mediation. The assembly browser test also captures `shots/dispute.png` and starts mediation.

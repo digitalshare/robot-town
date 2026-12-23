@@ -1,5 +1,5 @@
 import { restoreCouncil, resolution } from './regionalCouncil.js';
-import { restoreDiplomacy, talksSeconds, termSeconds } from './diplomacy.js';
+import { restoreDiplomacy, talksSeconds, termSeconds, disputed, mediationSeconds } from './diplomacy.js';
 import { restoreCommunities, gather, gatheringTime, festivalDue } from './community.js';
 import { plannerState, advancePlan, developmentState, works, buildTime, fundingGap } from './planning.js';
 import { restoreSupply, advanceSupply, marketQuote, mills, depotTime } from './supply.js';
@@ -163,7 +163,14 @@ export function createRegion(store) {
     if (store.conflict || !Number.isInteger(i) || !Number.isInteger(j) ||
         i >= j || !routes[i]?.level || !routes[j]?.level) return;
     const p = routes[i].pacts[j];
+    if (disputed(p)) {
+      if (action !== 'mediate' || p.mediation) return;
+      p.mediation = mediationSeconds;
+      save();
+      return;
+    }
     if (p.requester !== null) {
+      if (action === 'dismiss') p.strain++;
       if (action !== 'approve' && action !== 'dismiss') return;
       p.requester = null;
     } else if (action !== 'toggle') return;

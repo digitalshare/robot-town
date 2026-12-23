@@ -1348,3 +1348,6 @@ select.object-field__input optgroup {
 #rail-council { background: #173541; border: 1px solid #5a9fad; border-radius: 10px; padding: 10px; }
 #rail-council strong { display: block; color: #89f0db; margin-top: 6px; }
 #rail-council p { margin: 5px 0; }
+
+#rail-assembly .pact.disputed { border-color: #ee997a; }
+#rail-assembly .disputed p:first-of-type { color: #ffbda5; }
