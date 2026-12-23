@@ -1,3 +1,4 @@
+import { baseBeds, restorePopulation, settle, projects, lotSeconds, residentName, moveInterval, cycle } from './population.js';
 import { sites } from './missions.js';
 
 export const lines = [
@@ -6,10 +7,10 @@ export const lines = [
   { name: sites[2].name, z: 25, x: -74, industry: 'Exchange', cost: { goods: 1 }, cargo: { credits: 32 } },
 ];
 export const stages = [
-  { name: 'Survey site', homes: 0 },
-  { name: 'Outpost', homes: 1, seconds: 75, trips: 0, cost: { credits: 45, alloy: 4 } },
-  { name: 'Settlement', homes: 3, seconds: 55, trips: 1, cost: { credits: 65, alloy: 6, goods: 1 } },
-  { name: 'Trade hub', homes: 5, seconds: 35, trips: 3, cost: { credits: 90, alloy: 8, goods: 2 } },
+  { name: 'Survey site', homes: baseBeds[0] },
+  { name: 'Outpost', homes: baseBeds[1], seconds: 75, trips: 0, cost: { credits: 45, alloy: 4 } },
+  { name: 'Settlement', homes: baseBeds[2], seconds: 55, trips: 1, cost: { credits: 65, alloy: 6, goods: 1 } },
+  { name: 'Trade hub', homes: baseBeds[3], seconds: 35, trips: 3, cost: { credits: 90, alloy: 8, goods: 2 } },
 ];
 export const legTime = 9;
 export const tripTime = 2 * legTime + 2;
@@ -21,7 +22,7 @@ export function describe(items) {
 }
 
 export function regionState(raw, missions) {
-  return lines.map((_, index) => {
+  const routes = lines.map((_, index) => {
     const r = raw?.[index];
     if (!missions?.regions?.[index]?.mapped || !Number.isInteger(r?.level) || r.level < 1 || r.level >= stages.length) {
       return { level: 0, trips: 0, stock: 0, progress: 0, auto: false, elapsed: null };
@@ -33,6 +34,8 @@ export function regionState(raw, missions) {
       auto: r.auto === true, elapsed: Number.isFinite(r.elapsed) && r.elapsed >= 0 && r.elapsed < tripTime ? r.elapsed : null,
     };
   });
+  restorePopulation(routes, raw);
+  return routes;
 }
 
 export function trainPhase(r) {
@@ -58,6 +61,10 @@ export function createRegion(store) {
       if (!next) return 'Fully developed';
       if (r.trips < next.trips) return 'Complete ' + next.trips + (next.trips === 1 ? ' round trip' : ' round trips') + ' to upgrade.';
       cost = next.cost;
+    } else if (Object.hasOwn(projects, action)) {
+      if (!r.level) return 'Build an outpost first.';
+      if (r[action]) return 'Already built';
+      cost = projects[action].cost;
     } else {
       if (!r.level) return 'Build an outpost first.';
       if (r.elapsed !== null) return 'Train in transit';
@@ -81,8 +88,19 @@ export function createRegion(store) {
     const stage = stages[r.level + 1];
     pay(stage.cost);
     r.level++;
+    if (r.level === 1) settle(get(), i);
     r.stock++;
     save(lines[i].name + ' · ' + stage.name + ' −' + describe(stage.cost));
+    return null;
+  }
+  function expand(i, key) {
+    if (!Object.hasOwn(projects, key)) return 'Unknown project';
+    const error = check(i, key);
+    if (error) return error;
+    const project = projects[key];
+    pay(project.cost);
+    get()[i][key] = true;
+    save(lines[i].name + ' · ' + project.name + ' −' + describe(project.cost));
     return null;
   }
   function send(i, automatic = false) {
@@ -102,20 +120,37 @@ export function createRegion(store) {
     r.auto = !r.auto;
     save();
   }
+  function setWorkshop(i, open) {
+    const r = get()[i];
+    if (!r?.workshop || store.conflict) return;
+    r.closed = !open;
+    save();
+  }
   let nextCheck = 0;
   function tick(dt) {
     nextCheck -= dt;
     const dispatch = nextCheck <= 0;
     if (dispatch) nextCheck = 1;
     const routes = get();
+    let changed = false;
     for (let i = 0; i < routes.length; i++) {
       const r = routes[i];
       if (!r.level) continue;
       if (r.stock < r.level) {
-        const progress = r.progress + dt / stages[r.level].seconds;
+        const progress = r.progress + dt / lotSeconds(r, stages[r.level].seconds);
         const produced = Math.floor(progress + 1e-9);
         r.stock = Math.min(r.level, r.stock + produced);
         r.progress = r.stock === r.level ? 0 : Math.max(0, progress - produced);
+      }
+      const before = Math.floor(r.time / moveInterval);
+      const time = r.time + dt;
+      r.time = time % cycle;
+      for (let n = before; n < Math.floor(time / moveInterval); n++) {
+        const arrival = settle(routes, i);
+        if (!arrival) break;
+        const source = lines[arrival.from]?.name || 'Frontier';
+        changed = true;
+        store.economy.record(residentName(arrival.bot) + ' · ' + source + ' → ' + lines[i].name);
       }
       if (r.elapsed === null) {
         if (dispatch && r.auto) send(i, true);
@@ -127,8 +162,10 @@ export function createRegion(store) {
       r.elapsed = null;
       r.trips++;
       for (const [key, n] of Object.entries(lines[i].cargo)) balance()[key] += n;
-      save(lines[i].name + ' · Received ' + describe(lines[i].cargo));
+      changed = true;
+      store.economy.record(lines[i].name + ' · Received ' + describe(lines[i].cargo));
     }
+    if (changed) save();
   }
-  return { get, check, build, send, toggle, tick };
+  return { get, check, build, expand, setWorkshop, send, toggle, tick };
 }

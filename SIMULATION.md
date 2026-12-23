@@ -30,7 +30,7 @@ After mapping and any required rescue, each collection costs 9 power. The site r
 
 Once a charting flight returns, open **Economy → Regions**, choose the site and select **Build outpost**. Each site has its own railway, stock and upgrade history. Use **View site** to see the district on the map or **Follow train** for a moving view. Escape leaves the train camera. **Town center** returns the map to town. Local robots animate the district and stay separate from the town workforce.
 
-| Stage | Completed trips required | Construction cost | Stock capacity | Time per lot |
+| Stage | Completed trips required | Construction cost | Stock capacity | Base time per lot |
 | --- | ---: | --- | ---: | ---: |
 | Outpost | 0 | 45 credits and 4 alloy | 1 | 75 s |
 | Settlement | 1 | 65 credits, 6 alloy and 1 good | 2 | 55 s |
@@ -45,6 +45,15 @@ Each construction adds one lot. **Send train** spends one local lot, 4 power and
 | Glass Flats | 1 good | 32 credits |
 
 **Enable recurring trade** allows that route to dispatch when stock and cargo are available and at least 40 power will remain. Stopping recurring trade lets the current trip finish. Trains and production pause while away. Reloading resumes progress and route settings. Importing a save resumes paid trips with recurring trade disabled.
+
+## Living cities
+
+In **Economy → Regions**, develop a mapped site to welcome the first operator. Each site tracks its own beds, filled jobs and housing shortage. Outposts, settlements and trade hubs provide 1, 3 and 5 beds respectively and 1, 2 and 3 base jobs. Completing the second freight round trip adds one permanent job. Each employed resident after the first increases local production speed by 10%. Freight costs and returns stay the same.
+
+- **Dormitory** adds two beds for 30 credits and 3 alloy. **Workshop** adds two jobs for 40 credits, 4 alloy and 1 good. Each can be built once per site. Closing a workshop suspends its jobs. Reopening is free.
+- Every 30 active seconds a site with both a spare bed and an open job welcomes one robot. Job seekers elsewhere in the region move first. If everyone has work, a new resident arrives from the frontier. Check the ledger for arrivals. A resident without work keeps their berth until another site has room.
+- **View interior** opens a live 3D cutaway. Select a WR number to inspect the robot's origin, berth, occupation and activity. Residents take staggered 60-second shifts, moving between charging bays, work consoles and the commons. Use **Leave interior** to restore the buildings or **Town center** to return home.
+- Regional residents never consume town housing, join the crew or vote in council elections. Legacy districts start with one resident per original bed. Identities, workshop status and shift progress survive reloads and transfers. Population changes pause while away.
 
 ## Watch a shift
 
@@ -113,6 +122,8 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 
 ## Development checks
 
+- `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
+- `npm run verify:city` uses Chromium to check the cutaway controls, workshop and reload.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.
 - `npm run verify:missions` checks exploration, rescue flights, recruitment, resource rewards, cooldowns, save recovery and automatic dispatch.
 - `npm run verify:audio` uses Chromium to render stereo audio offline and check panning, silence, machine shutdown, footsteps, rain and music.

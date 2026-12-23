@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { Group } from 'three';
+import { createRailway } from '../src/town/railway.js';
+import { createTownStore } from '../src/town/townStore.js';
+import { createRegion, regionState } from '../src/town/region.js';
+import { census, routine, lotSeconds } from '../src/town/population.js';
+
+let raw;
+const storage = { getItem: () => raw, setItem: (_, data) => { raw = data; } };
+let town = createTownStore(storage);
+const missions = town.getState().missions;
+for (const site of missions.regions) site.mapped = true;
+town.save();
+const legacy = JSON.parse(raw);
+legacy.region = [{ level: 2, trips: 1, elapsed: 8 }, { level: 1, trips: 2 }];
+raw = JSON.stringify(legacy);
+town = createTownStore(storage);
+const rail = createRegion(town);
+const [ridge, basin] = rail.get();
+assert.deepEqual(ridge.residents, regionState(legacy.region, missions)[0].residents);
+assert.equal(ridge.residents.length, 3);
+assert.equal(census(ridge).seeking, 1);
+assert.equal(census(basin).demand, 1);
+const seeker = ridge.residents[2];
+const roster = structuredClone(town.getState().robots);
+assert.equal(rail.expand(1, 'housing'), null);
+const credits = town.economy.balance().credits;
+assert.ok(rail.expand(1, 'housing'));
+assert.ok(rail.expand(2, 'workshop'));
+assert.equal(town.economy.balance().credits, credits);
+assert.equal(ridge.elapsed, 8);
+rail.tick(12);
+assert.equal(ridge.trips, 2);
+assert.equal(census(ridge).seeking, 0);
+rail.tick(17);
+assert.equal(basin.residents.length, 1);
+rail.tick(1);
+assert.equal(basin.residents.length, 2);
+assert.equal(census(basin).employed, 2);
+assert.ok(lotSeconds(basin, 75) < 75);
+assert.equal(rail.expand(1, 'workshop'), null);
+assert.equal(census(basin).demand, 1);
+rail.tick(30);
+assert.equal(basin.residents.length, 3);
+assert.equal(ridge.residents[2], seeker);
+assert.deepEqual(town.getState().robots, roster);
+const rooms = new Set();
+for (let i = 0; i < 60; i++) {
+  rooms.add(routine(ridge, 0).room);
+  rail.tick(1);
+}
+assert.deepEqual(rooms, new Set(['home', 'work', 'commons', 'platform']));
+rail.tick(6);
+town.prepareImport(town.exportTown())();
+assert.deepEqual(createTownStore(storage).getState().region, rail.get());
+
+// Without a returning train, the job seeker moves before an outside hire.
+legacy.region[0].elapsed = null;
+raw = JSON.stringify(legacy);
+town = createTownStore(storage);
+const routes = createRegion(town);
+routes.expand(1, 'housing');
+routes.tick(30);
+assert.deepEqual(routes.get()[1].residents[1], seeker);
+assert.equal(routes.get()[0].residents.length, 2);
+assert.deepEqual(createTownStore(storage).getState().region, routes.get());
+const bad = [{ level: 3, residents: [null, seeker, seeker], time: -1 },
+  { level: 1, residents: [seeker] }];
+const repaired = regionState(bad, missions);
+assert.equal(repaired[0].time, 0);
+assert.equal(new Set(repaired.flatMap(r => r.residents.map(b => b.id))).size, 2);
+console.log('PASS legacy census, demand, hiring, migration, routines, paid freight and transfer');
+
+// Develop two fresh sites and release workshop staff for a regional move.
+raw = null;
+const fresh = createTownStore(storage);
+for (const site of fresh.getState().missions.regions) site.mapped = true;
+const network = createRegion(fresh);
+const [west, east] = network.get();
+Object.assign(fresh.economy.balance(), { credits: 500, alloy: 60, goods: 10 });
+for (const i of [0, 1]) {
+  assert.equal(network.build(i, 0), null);
+  assert.equal(network.expand(i, 'workshop'), null);
+}
+network.tick(60);
+assert.equal(census(west).demand, 2);
+assert.equal(west.residents.length, 1);
+assert.equal(network.expand(0, 'housing'), null);
+network.tick(60);
+assert.equal(west.residents.length, 3);
+const original = network.get().flatMap(r => r.residents.map(bot => bot.id)).sort();
+network.setWorkshop(0, false);
+assert.equal(census(west).seeking, 2);
+assert.equal(network.expand(1, 'housing'), null);
+network.tick(60);
+assert.equal(west.residents.length, 1);
+assert.equal(east.residents.length, 3);
+assert.deepEqual(network.get().flatMap(r => r.residents.map(bot => bot.id)).sort(), original);
+assert.equal(east.residents[2].origin, 0);
+network.setWorkshop(0, true);
+assert.equal(census(west).openings, 2);
+console.log('PASS regional moves preserve identity and total population');
+
+const scene = new Group();
+const railway = createRailway(fresh, scene);
+railway.visit(1);
+const walker = scene.getObjectByName('WR-02');
+assert.ok(walker?.visible);
+const start = walker.position.clone();
+railway.tick(25);
+railway.update(.1);
+assert.notDeepEqual(walker.position, start);
+assert.equal(railway.send(1), null);
+railway.tick(9);
+railway.visit(-1);
+assert.equal(railway.trains[1].node.position.x, -91);
+assert.equal(east.elapsed, 9);
+railway.visit(1);
+assert.equal(scene.getObjectByName('WR-02').visible, true);
+assert.equal(east.elapsed, 9);
+console.log('PASS 3D resident movement and cutaway changes during paid freight');
