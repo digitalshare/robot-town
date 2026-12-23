@@ -1337,3 +1337,7 @@ select.object-field__input optgroup {
 #rail-assembly .delegate { border-left: 3px solid #89f0db; }
 #rail-assembly :is(.delegate, .pact) p { margin: 4px 0; }
 #rail-assembly button { width: 100%; margin-top: 6px; }
+#rail-assembly .pact.pending { border-color: #ffd68a; }
+#rail-assembly .pending p:first-of-type { color: #ffd68a; }
+#rail-assembly .pending button { width: 48%; }
+#rail-assembly .pending button:last-child { margin-left: 4%; }

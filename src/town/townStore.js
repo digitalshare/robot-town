@@ -400,6 +400,7 @@ export function createTownStore(storage = globalThis.localStorage) {
       for (const route of next.region) {
         route.auto = false;
         for (const pact of Object.values(route.pacts)) {
+          pact.requester = null;
           pact.active = false;
           pact.talks = 0;
         }

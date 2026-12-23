@@ -61,9 +61,13 @@ Open **Economy → Regions → Regional assembly** to see each settlement's dele
 
 Develop two sites and select **Propose mutual aid**. After 15 seconds, delegates agree if either settlement has spare kits, the two share a friendship or they have exchanged aid before. You can cancel talks, retry a declined proposal or end an agreement at any time.
 
+If residents miss service after existing aid, their delegate can request help from one settlement with spare kits. Each kit delivered in either direction earns one trust point up to three. Delegates prefer the most trusted eligible partner, then the largest surplus. A pending count appears on **Regional assembly**. Select **Approve talks** to start the usual negotiation. A request alone never authorizes transfers.
+
+Requests clear at a service check if the shortage ends or the proposed partner runs out of surplus. **Dismiss**, **Cancel talks** and **End agreement** pause new requests between those two sites for 180 seconds. You can still propose aid manually during that time.
+
 When service is due, all sites serve their own residents first, starting with households. A partner can cover one missing kit per service cycle, rising to two after three kits have crossed between the pair in either direction combined. Donors reserve enough kits for their next service. Loyal delegates reserve one extra. Aid uses local stock only and leaves credits and freight untouched.
 
-Older saves elect delegates automatically and start without agreements. Reloading resumes elections, talks and active agreements. Importing a town keeps election results and transfer counts but cancels talks and ends agreements.
+Older saves elect delegates automatically and start without agreements. Reloading restores pending requests, cooldowns, elections, talks and active agreements. Importing a town keeps election results and transfer counts but clears pending requests, cancels talks and ends agreements.
 
 ## Community life
 

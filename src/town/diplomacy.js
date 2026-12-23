@@ -34,8 +34,11 @@ export function restoreDiplomacy(routes, raw) {
     for (let j = i + 1; j < routes.length; j++) {
       const p = r.level && routes[j].level ? raw?.[i]?.pacts?.[j] : null;
       const talks = Number.isFinite(p?.talks) && p.talks > 0 && p.talks <= talksSeconds ? p.talks : 0;
+      const cooldown = Number.isFinite(p?.cooldown) && p.cooldown > 0 && p.cooldown <= termSeconds ? p.cooldown : 0;
+      const requester = !talks && !p?.active && !cooldown && (p?.requester === i || p?.requester === j) &&
+        routes[p.requester].supply.unserved ? p.requester : null;
       r.pacts[j] = { active: !talks && p?.active === true, talks, declined: !talks && !p?.active && p?.declined === true,
-        sent: count(p?.sent, 1e8), received: count(p?.received, 1e8) };
+        requester, cooldown, sent: count(p?.sent, 1e8), received: count(p?.received, 1e8) };
     }
   });
 }
@@ -70,6 +73,7 @@ export function advanceDiplomacy(routes, dt) {
     } else r.government.remaining = remaining;
     for (let j = i + 1; j < routes.length; j++) {
       const p = r.pacts[j];
+      p.cooldown = Math.max(0, p.cooldown - dt);
       if (!p.talks) continue;
       p.talks -= dt;
       if (p.talks > 1e-8) continue;
@@ -82,6 +86,34 @@ export function advanceDiplomacy(routes, dt) {
   return changed;
 }
 
+// Trust follows delivered kits, including transfers recorded by older saves.
+export function trust(p) {
+  return Math.min(3, p.sent + p.received);
+}
+
+// Review only after all service and transfers at this instant have settled.
+export function reviewProposals(routes, shortages) {
+  for (const [i, r] of routes.entries()) {
+    for (const [key, p] of Object.entries(r.pacts)) {
+      if (p.requester === null) continue;
+      const donor = p.requester === i ? Number(key) : i;
+      if (!routes[p.requester].supply.unserved || !surplus(routes[donor])) p.requester = null;
+    }
+  }
+  for (const { i } of shortages) {
+    if (!routes[i].supply.unserved) continue;
+    const partners = routes.map((r, j) => ({ r, j })).filter(({ r, j }) => j !== i && r.level)
+      .map(({ r, j }) => ({ p: pact(routes, i, j), spare: surplus(r) }));
+    if (partners.some(({ p }) => p.requester === i || p.talks)) continue;
+    const choices = partners.filter(({ p, spare }) => spare && !p.active && !p.cooldown && p.requester === null);
+    choices.sort((a, b) => trust(b.p) - trust(a.p) || b.spare - a.spare);
+    if (choices.length) {
+      choices[0].p.requester = i;
+      choices[0].p.declined = false;
+    }
+  }
+}
+
 // Local upkeep gets first claim. Each donor protects the following service
 // cycle too. Established partners can send a second kit per emergency.
 export function requestAid(routes, i, shortage) {
@@ -89,7 +121,7 @@ export function requestAid(routes, i, shortage) {
     if (j === i || !donor.level) continue;
     const p = pact(routes, i, j);
     if (!p.active) continue;
-    const limit = p.sent + p.received >= 3 ? 2 : 1;
+    const limit = trust(p) === 3 ? 2 : 1;
     const amount = Math.min(shortage, surplus(donor), limit);
     if (!amount) continue;
     donor.supply.kits -= amount;

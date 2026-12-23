@@ -1,4 +1,4 @@
-import { advanceDiplomacy, requestAid } from './diplomacy.js';
+import { advanceDiplomacy, requestAid, reviewProposals } from './diplomacy.js';
 import { kitDemand } from './community.js';
 // Regional industry has its own warehouses and short-haul service.
 // Nothing here debits the town or changes a paid train's manifest.
@@ -124,10 +124,12 @@ export function advanceSupply(routes, dt) {
     if (advanceDiplomacy(routes, step)) changed = true;
     // Settle all local claims before releasing any surplus to partners.
     const requests = [];
+    let serviced = false;
     for (const [i, r] of routes.entries()) {
       if (!r.level) continue;
       r.supply.service += step;
       if (r.supply.service >= serviceTime - 1e-8) {
+        serviced = true;
         const shortage = serviceResidents(r);
         if (shortage) requests.push({ i, shortage });
         changed = true;
@@ -140,6 +142,7 @@ export function advanceSupply(routes, dt) {
       // A household kit serves two residents. Households have priority.
       r.supply.unserved = r.residents.length - served - Math.min(served, r.community.households.length);
     }
+    if (serviced) reviewProposals(routes, requests);
     dt -= step;
   }
   return changed;

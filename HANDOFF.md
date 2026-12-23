@@ -54,4 +54,6 @@ The first release on `phase-19-diplomacy` adds elected delegates and opt-in mutu
 
 `src/town/diplomacy.js` handles elections, agreements and reserves. Each pair has one record on the lower indexed route. In `supply.js`, process all simultaneous local claims before requesting aid. `population.js` replaces delegates who move away. `townStore.js` clears permissions on import. The panel lives in `src/ui/assembly.js`.
 
-Run `npm run verify:diplomacy` and `npm run verify:assembly-view`. The latter saves `shots/assembly.png`. A next step is to let delegates initiate proposals for the player to review, keeping transfers opt-in.
+Run `npm run verify:diplomacy` and `npm run verify:assembly-view`. The latter saves `shots/assembly.png` and `shots/assembly-request.png`.
+
+Delegates now request aid after missed service. Review proposals after all transfers settle. Trust derives from delivered kits and affects partner selection. The requesting route can be index zero, so check explicitly for null. Only player approval starts talks. Dismissal or withdrawal suppresses automatic proposals for a term.

@@ -7,9 +7,10 @@ import { createTownStore } from '../src/town/townStore.js';
 let fixture;
 const town = createTownStore({ getItem: () => null, setItem: (key, value) => { fixture = { key, value }; } });
 const state = town.getState();
-state.missions.regions[0].mapped = state.missions.regions[1].mapped = true;
-state.region[0] = { level: 1, pacts: { 1: { talks: 2 } } };
-state.region[1] = { level: 1, supply: { kits: 0, input: 0, service: 57 } };
+for (const site of state.missions.regions) site.mapped = true;
+state.region[0] = { level: 1, pacts: { 1: { talks: .25 } } };
+state.region[1] = { level: 1, supply: { kits: 0, input: 0, service: 59.5 } };
+state.region[2] = structuredClone(state.region[1]);
 town.save();
 const server = await createServer({ server: { host: '127.0.0.1', port: 5219 } });
 let browser;
@@ -28,18 +29,28 @@ try {
     }
     document.querySelector('#rail-assembly').scrollIntoView({ block: 'center' });
   });
-  assert.equal(await page.locator('.delegate:visible').count(), 2);
-  assert.equal(await page.locator('.pact:visible').count(), 1);
+  assert.equal(await page.locator('.delegate:visible').count(), 3);
+  assert.equal(await page.locator('.pact:visible').count(), 3);
   await page.waitForFunction(() => document.querySelector('.pact').textContent.includes('Kits sent → 1'),
     null, { timeout: 90000 });
   mkdirSync('shots', { recursive: true });
   await page.screenshot({ path: 'shots/assembly.png' });
-  const button = page.locator('.pact:visible button');
+  const button = page.locator('.pact').first().locator('button:visible');
   assert.equal(await button.textContent(), 'End agreement');
   await button.click();
   assert.equal(await button.textContent(), 'Propose mutual aid');
   await button.click();
   assert.equal(await button.textContent(), 'Cancel talks');
+  // Glass Flats missed service at the same time as the approved transfer.
+  assert.equal(await page.locator('#rail-diplomacy').textContent(), 'Regional assembly · 1 pending');
+  const proposal = page.locator('.pact.pending');
+  assert.match(await proposal.innerText(), /Glass Flats requests aid/);
+  assert.match(await proposal.innerText(), /Trust 0\/3/);
+  await proposal.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'shots/assembly-request.png' });
+  await proposal.getByText('Approve talks').click();
+  assert.match(await page.locator('.pact').nth(1).innerText(), /Negotiating/);
+  assert.equal(await page.locator('.pact.pending').count(), 0);
   assert.deepEqual(errors, []);
   console.log('PASS assembly delegates, automatic aid, withdrawal and proposal controls');
 } finally {

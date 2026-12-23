@@ -1,4 +1,4 @@
-import { restoreDiplomacy, talksSeconds } from './diplomacy.js';
+import { restoreDiplomacy, talksSeconds, termSeconds } from './diplomacy.js';
 import { restoreCommunities, gather, gatheringTime, festivalDue } from './community.js';
 import { plannerState, advancePlan, developmentState, works, buildTime, fundingGap } from './planning.js';
 import { restoreSupply, advanceSupply, marketQuote, mills } from './supply.js';
@@ -143,12 +143,18 @@ export function createRegion(store) {
     d.upgradeTime += upgradeSeconds;
     if (d.upgradeTime >= buildTime - 1e-8) build(i, r.level);
   }
-  function togglePact(i, j) {
+  function togglePact(i, j, action = 'toggle') {
     const routes = get();
     if (store.conflict || !Number.isInteger(i) || !Number.isInteger(j) ||
         i >= j || !routes[i]?.level || !routes[j]?.level) return;
     const p = routes[i].pacts[j];
-    p.talks = p.active || p.talks ? 0 : talksSeconds;
+    if (p.requester !== null) {
+      if (action !== 'approve' && action !== 'dismiss') return;
+      p.requester = null;
+    } else if (action !== 'toggle') return;
+    const stop = p.active || p.talks || action === 'dismiss';
+    p.cooldown = stop ? termSeconds : 0;
+    p.talks = stop ? 0 : talksSeconds;
     p.active = p.declined = false;
     save();
   }
