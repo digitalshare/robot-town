@@ -55,6 +55,16 @@ In **Economy → Regions**, develop a mapped site to welcome the first operator.
 - **View interior** opens a live 3D cutaway. Select a WR number to inspect the robot's origin, berth, occupation and activity. Residents take staggered 60-second shifts, moving between charging bays, work consoles and the commons. Use **Leave interior** to restore the buildings or **Town center** to return home.
 - Regional residents never consume town housing, join the crew or vote in council elections. Legacy districts start with one resident per original bed. Identities, workshop status and shift progress survive reloads and transfers. Population changes pause while away.
 
+## Regional assembly
+
+Open **Economy → Regions → Regional assembly** to see each settlement's delegate, election result and available service kits. Every 180 seconds of simulation time, residents vote for their closest local friend or themselves if they have no local friend. The lowest resident ID breaks a tie. A settlement holds an immediate election if its delegate moves away.
+
+Develop two sites and select **Propose mutual aid**. After 15 seconds, delegates agree if either settlement has spare kits, the two share a friendship or they have exchanged aid before. You can cancel talks, retry a declined proposal or end an agreement at any time.
+
+When service is due, all sites serve their own residents first, starting with households. A partner can cover one missing kit per service cycle, rising to two after three kits have crossed between the pair in either direction combined. Donors reserve enough kits for their next service. Loyal delegates reserve one extra. Aid uses local stock only and leaves credits and freight untouched.
+
+Older saves elect delegates automatically and start without agreements. Reloading resumes elections, talks and active agreements. Importing a town keeps election results and transfer counts but cancels talks and ends agreements.
+
 ## Community life
 
 Open **Economy → Regions → View interior** at a developed site and select a resident. The Community panel shows their housemate, contacts and connection points. Friends living elsewhere have their current settlement listed beside their names.
@@ -191,6 +201,8 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 
 ## Development checks
 
+- `npm run verify:diplomacy` checks elections, migration, talks, simultaneous service, reserves and save compatibility.
+- `npm run verify:assembly-view` checks the assembly controls and an automatic transfer in Chromium.
 - `npm run verify:community` checks meetings, friendships, household formation, migration and save recovery.
 - `npm run verify:community-view` checks gatherings and the resident picker in Chromium. Add `-- --festival` to check booking, lanterns and the Host bonus.
 - `npm run verify:construction` checks the infrastructure board, stage permissions and the exterior construction view in Chromium.

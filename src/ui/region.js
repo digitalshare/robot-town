@@ -1,3 +1,4 @@
+import { setupAssembly } from './assembly.js';
 import { contacts, mate, friendship, gatheringTime, gatheringWeight, personality, festivalDue, festivalActive, kitDemand } from '../town/community.js';
 import { buildTime, recommendation, reserve, shortfall, fundingGap, works, regionalPlan } from '../town/planning.js';
 import { lines, stages, describe, trainCost, trainPhase, tripTime } from '../town/region.js';
@@ -13,6 +14,7 @@ export function setupRegion(store, railway, locate) {
   const message = find('message');
   const index = () => select.selectedIndex;
   lines.forEach((_, i) => select.add(new Option('Signal 0' + (i + 1), i)));
+  const renderAssembly = setupAssembly(find, railway, store, render);
   const network = find('network'), flows = find('flows');
   network.onclick = () => {
     flows.hidden = !flows.hidden;
@@ -313,6 +315,7 @@ export function setupRegion(store, railway, locate) {
     if (panel.hidden) return;
     const routes = railway.get();
     const mapped = store.getState().missions.regions;
+    renderAssembly(routes);
     if (!board.hidden) renderBoard(routes);
     if (!flows.hidden) cards.forEach(update => update(routes, mapped));
     if (!chosen) {

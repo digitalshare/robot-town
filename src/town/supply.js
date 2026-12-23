@@ -1,3 +1,4 @@
+import { advanceDiplomacy, requestAid } from './diplomacy.js';
 import { kitDemand } from './community.js';
 // Regional industry has its own warehouses and short-haul service.
 // Nothing here debits the town or changes a paid train's manifest.
@@ -35,12 +36,11 @@ function serviceResidents(r) {
     s.input--;
     s.kits += kitYield;
   }
-  // A shared kit covers both housemates. Serve households first, and
-  // report the number of residents missed, not the number of kits short.
-  const shared = Math.min(s.kits, r.community.households.length);
-  s.unserved = Math.max(0, r.residents.length - s.kits - shared);
+  const shortage = Math.max(0, demand - s.kits);
   s.kits = Math.max(0, s.kits - demand);
   s.service = 0;
+  s.unserved = 0;
+  return shortage;
 }
 
 export function restoreSupply(routes, raw) {
@@ -89,7 +89,10 @@ export function advanceSupply(routes, dt) {
         s.transit = haulTime;
         changed = true;
       }
-      step = Math.min(step, serviceTime - s.service);
+      step = Math.min(step, serviceTime - s.service, r.government.remaining);
+      for (const p of Object.values(r.pacts)) {
+        if (p.talks) step = Math.min(step, p.talks);
+      }
       if (s.transit) step = Math.min(step, s.transit);
       if (s.input && s.output < storageLimit(r)) step = Math.min(step, batchTime - s.progress);
     }
@@ -118,13 +121,24 @@ export function advanceSupply(routes, dt) {
         changed = true;
       }
     }
-    for (const r of routes) {
+    if (advanceDiplomacy(routes, step)) changed = true;
+    // Settle all local claims before releasing any surplus to partners.
+    const requests = [];
+    for (const [i, r] of routes.entries()) {
       if (!r.level) continue;
       r.supply.service += step;
       if (r.supply.service >= serviceTime - 1e-8) {
-        serviceResidents(r);
+        const shortage = serviceResidents(r);
+        if (shortage) requests.push({ i, shortage });
         changed = true;
       }
+    }
+    for (const { i, shortage } of requests) {
+      const r = routes[i];
+      const missing = requestAid(routes, i, shortage);
+      const served = kitDemand(r) - missing;
+      // A household kit serves two residents. Households have priority.
+      r.supply.unserved = r.residents.length - served - Math.min(served, r.community.households.length);
     }
     dt -= step;
   }

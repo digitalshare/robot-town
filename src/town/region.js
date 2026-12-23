@@ -1,3 +1,4 @@
+import { restoreDiplomacy, talksSeconds } from './diplomacy.js';
 import { restoreCommunities, gather, gatheringTime, festivalDue } from './community.js';
 import { plannerState, advancePlan, developmentState, works, buildTime, fundingGap } from './planning.js';
 import { restoreSupply, advanceSupply, marketQuote, mills } from './supply.js';
@@ -45,6 +46,7 @@ export function regionState(raw, missions) {
     r.development = developmentState(r, raw?.[i]?.development);
   });
   restoreSupply(routes, raw);
+  restoreDiplomacy(routes, raw);
   routes.forEach((r, i) => { r.plan = plannerState(r, raw?.[i]?.plan); });
   return routes;
 }
@@ -140,6 +142,15 @@ export function createRegion(store) {
     if (!d.upgrades || !next || check(i, 'build') || fundingGap(next.cost, balance())) return;
     d.upgradeTime += upgradeSeconds;
     if (d.upgradeTime >= buildTime - 1e-8) build(i, r.level);
+  }
+  function togglePact(i, j) {
+    const routes = get();
+    if (store.conflict || !Number.isInteger(i) || !Number.isInteger(j) ||
+        i >= j || !routes[i]?.level || !routes[j]?.level) return;
+    const p = routes[i].pacts[j];
+    p.talks = p.active || p.talks ? 0 : talksSeconds;
+    p.active = p.declined = false;
+    save();
   }
   function bookFestival(i) {
     const r = get()[i];
@@ -285,5 +296,5 @@ export function createRegion(store) {
     }
     if (changed) save();
   }
-  return { get, check, build, expand, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
+  return { get, check, build, expand, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
 }

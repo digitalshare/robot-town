@@ -399,6 +399,10 @@ export function createTownStore(storage = globalThis.localStorage) {
       next.missions.auto = false;
       for (const route of next.region) {
         route.auto = false;
+        for (const pact of Object.values(route.pacts)) {
+          pact.active = false;
+          pact.talks = 0;
+        }
         route.supply.enabled = false;
         route.development = { upgrades: false, upgradeTime: 0, project: null, workTime: 0 };
         route.plan = { enabled: false, key: null, elapsed: 0 };
