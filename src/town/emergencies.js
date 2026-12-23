@@ -65,7 +65,8 @@ function recover(e) {
   e.remaining = durations.recovery;
 }
 
-export function advanceEmergency(routes, dt) {
+// A conflicting save passes null to suppress automatic kit spending.
+export function advanceEmergency(routes, dt, onDispatch) {
   const e = routes[0].emergency;
   // Deployment is cosmetic. It finishes even if future incidents are off.
   const deployed = e.team > 0;
@@ -76,8 +77,13 @@ export function advanceEmergency(routes, dt) {
   if (e.remaining > 1e-8) return departed;
   if (e.phase === 'recovery') warn(routes);
   else if (e.phase === 'warning') {
-    e.phase = 'impact';
-    e.remaining = durations.impact;
+    const donor = onDispatch === null ? null : automaticDonor(routes);
+    if (donor !== null && respond(routes, donor, e.incidents)) {
+      onDispatch?.(e, donor);
+    } else {
+      e.phase = 'impact';
+      e.remaining = impactSeconds(routes[e.site]);
+    }
   } else recover(e);
   return true;
 }
@@ -96,4 +102,34 @@ export function respond(routes, donor, incident) {
   e.team = responseSeconds;
   recover(e);
   return true;
+}
+
+export const facilities = [
+  { name: 'Response station', cost: { credits: 35, alloy: 3 } },
+  { name: 'Backup systems', cost: { credits: 30, alloy: 3, goods: 1 } },
+];
+export const policies = { manual: 'Manual', local: 'Local only', network: 'Local and aid partners' };
+
+export function preparednessState(r, raw) {
+  const level = r.level && Number.isInteger(raw?.level) && raw.level >= 1 && raw.level <= facilities.length ? raw.level : 0;
+  const policy = level && typeof raw.policy === 'string' && Object.hasOwn(policies, raw.policy) ? raw.policy : 'manual';
+  return { level, policy };
+}
+
+export const impactSeconds = r => r.preparedness.level === 2 ? 20 : durations.impact;
+
+// Re-evaluate reserves and agreements after simultaneous service and aid.
+export function automaticDonor(routes) {
+  const e = routes[0].emergency;
+  if (e.phase !== 'warning') return null;
+  const policy = routes[e.site].preparedness.policy;
+  if (policy === 'manual') return null;
+  if (canRespond(routes, e.site)) return e.site;
+  if (policy !== 'network') return null;
+  let best = null;
+  for (const [i, r] of routes.entries()) {
+    if (r.preparedness.policy !== 'network' || !canRespond(routes, i)) continue;
+    if (best === null || surplus(r) > surplus(routes[best])) best = i;
+  }
+  return best;
 }

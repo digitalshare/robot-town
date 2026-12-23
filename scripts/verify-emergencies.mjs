@@ -177,3 +177,104 @@ assert.equal(resumed.root.getObjectByName('regional-emergency').visible, false);
 assert.equal(event().team, 0);
 assert.equal(mill(1).kits, 6);
 console.log('PASS map warning, dust, tremor, interior isolation, response team, reload and departure');
+
+// Preparedness is per settlement. Purchases pay once and protect reserves.
+const readiness = i => rail.get()[i].preparedness;
+start(empty);
+rail.setResponsePolicy(0, 'network');
+rail.buildPreparedness(1, 0);
+assert.deepEqual(readiness(0), { level: 0, policy: 'manual' });
+assert.equal(readiness(1).level, 0);
+const funds = town.economy.balance();
+funds.credits = 74;
+rail.buildPreparedness(0, 0);
+assert.equal(funds.credits, 74);
+funds.credits = 105;
+rail.buildPreparedness(0, 0);
+rail.buildPreparedness(0, 0);
+assert.equal(funds.credits, 70);
+assert.equal(readiness(0).policy, 'manual');
+rail.setResponsePolicy(0, 'local');
+rail.buildPreparedness(0, 1);
+rail.buildPreparedness(0, 2);
+assert.equal(funds.credits, 40);
+assert.equal(funds.alloy, 14);
+assert.equal(funds.goods, 3);
+rail.toggleEmergencies();
+rail.tick(19);
+assert.equal(mill(0).kits, 8);
+town.save();
+reload();
+assert.deepEqual(readiness(0), { level: 2, policy: 'local' });
+rail.tick(1);
+assert.equal(event().phase, 'recovery');
+assert.equal(event().team, 16);
+assert.equal(mill(0).kits, 6);
+assert.match(town.economy.balance().ledger[0], /Auto response/);
+rail.dispatchResponse(0, 1);
+assert.equal(mill(0).kits, 6);
+town.prepareImport(town.exportTown())();
+reload();
+assert.deepEqual(readiness(0), { level: 2, policy: 'manual' });
+assert.equal(event().enabled, false);
+assert.equal(mill(0).kits, 6);
+
+// Check the live policy on both ends, including a withdrawn pact.
+const shared = { level: 1, policy: 'network' };
+const needy = { ...empty, preparedness: shared, supply: { input: 0, kits: 1 }, pacts: { 1: { active: true } } };
+const partner = { ...empty, preparedness: shared };
+for (const mode of ['local', 'manual', 'withdraw', 'accept', 'manual dispatch']) {
+  start(needy, partner);
+  rail.toggleEmergencies();
+  rail.tick(19);
+  if (mode === 'local') rail.setResponsePolicy(0, 'local');
+  if (mode === 'manual') rail.setResponsePolicy(1, 'manual');
+  if (mode === 'withdraw') rail.togglePact(0, 1);
+  if (mode === 'manual dispatch') rail.dispatchResponse(1, 1);
+  rail.tick(1);
+  const served = mode === 'accept' || mode === 'manual dispatch';
+  assert.equal(mill(1).kits, served ? 6 : 8);
+  assert.equal(event().responses, Number(served));
+  assert.equal(event().phase, served ? 'recovery' : 'impact');
+}
+
+// A simultaneous service consumes the only spare kit above the reserve.
+// Backup systems shorten the outage without authorizing an extra debit.
+start({ ...empty, preparedness: { level: 2, policy: 'local' }, supply: { input: 0, kits: 3, service: 40 } });
+rail.toggleEmergencies();
+rail.tick(20);
+assert.equal(mill(0).kits, 2);
+assert.equal(event().phase, 'impact');
+assert.equal(event().remaining, 20);
+reload();
+rail.tick(20);
+assert.equal(event().phase, 'recovery');
+assert.equal(event().responses, 0);
+start({ ...empty, preparedness: { level: 9, policy: 'network' } });
+assert.deepEqual(readiness(0), { level: 0, policy: 'manual' });
+console.log('PASS construction reserves, local and shared dispatch, automatic recovery, manual overrides and imports');
+
+// Two eligible partners compete by surplus. A single large tick must pay once.
+start({ ...needy, pacts: { 1: { active: true }, 2: { active: true } } }, partner, partner);
+rail.toggleEmergencies();
+const network = structuredClone(rail.get());
+advanceSupply(network, 36);
+for (let t = 0; t < 36; t++) advanceSupply(rail.get(), 1);
+assert.deepEqual(rail.get(), network);
+assert.equal(mill(1).kits, 8);
+assert.equal(mill(2).kits, 6);
+assert.equal(event().responses, 1);
+
+// A conflicting tab cannot grant new permissions or spend response kits.
+start(partner);
+rail.toggleEmergencies();
+raw += ' ';
+town.save();
+assert.equal(town.conflict, true);
+rail.setResponsePolicy(0, 'manual');
+rail.buildPreparedness(0, 1);
+rail.tick(20);
+assert.deepEqual(readiness(0), shared);
+assert.equal(mill(0).kits, 8);
+assert.equal(event().phase, 'impact');
+console.log('PASS shared donor selection, tick equivalence and conflicting saves');

@@ -144,7 +144,7 @@ Build an outpost, open **Economy → Regions** and choose **Enable emergencies**
 
 Choose **View incident** to leave an interior and center the map on the affected site. A pulsing yellow diamond marks a warning. It turns red at impact. Dust sweeps across the platform during storms. Tremors shake the platform and scatter debris. These effects stay outside settlement interiors.
 
-Each incident gives 20 seconds of warning. Without a response, disruption lasts 45 seconds.
+Each incident gives 20 seconds of warning. Without a response, disruption lasts 45 seconds by default.
 
 - A dust storm grounds new outbound cargo drones at one site. Airborne drones finish their flights.
 - A tremor pauses one mill. The current batch resumes at the same point when service returns.
@@ -154,6 +154,21 @@ Send two spare service kits during the warning to prevent disruption, or during 
 After dispatch, choose **View response team** to see two robots deliver kits, service the platform and leave. This 16-second animation resumes on reload. Service returns immediately when you dispatch the kits, and the crew finishes even if you turn off future incidents.
 
 After a response or natural recovery, 120 seconds of active play separate the incident from the next warning. Hazards alternate and rotate through developed sites in map order. **Stop future emergencies** lets a current warning or incident finish and pauses the interval before the next warning. Reloading resumes the schedule. Importing a town disables future incidents while preserving any current one. Emergencies start disabled on new and older towns.
+
+### Emergency preparedness
+
+Open **Economy → Regions → Emergency preparedness** after building an outpost. Each settlement can purchase two improvements in order. Payment and construction are immediate. Purchases must leave at least 40 credits, 4 alloy and 1 good.
+
+| Improvement | Cost | Effect |
+| --- | --- | --- |
+| Response station | 35 credits and 3 alloy | Adds a response bay and unlocks automatic dispatch |
+| Backup systems | 30 credits, 3 alloy and 1 good | Reduces the next storm or tremor outage from 45 to 20 seconds |
+
+Choose a response policy per station. **Manual** is the default. **Local only** authorizes the station to use two of its own spare kits. **Local and aid partners** also authorizes it to send or receive emergency kits through active mutual-aid agreements with other stations on that same setting.
+
+You can still send kits manually during the warning. When it ends, automatic dispatch checks reserves after resident service and routine aid. The affected settlement responds first if it can. Otherwise, the eligible partner with the largest surplus responds. The ledger identifies the supplier. If nobody can respond, you can still dispatch manually during the outage.
+
+Backup systems work under every policy. The outage length is set at impact. Installing backup systems during an outage leaves the current timer unchanged. Reloading keeps stations and policies. Importing keeps buildings and resets every policy to **Manual**.
 
 ## Regional supply network
 
@@ -259,6 +274,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:supply` checks barter, joint depots, supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
+- `npm run verify:preparedness-view` checks station construction, upgrades, policy selection and automatic response in Chromium.
 - `npm run verify:emergencies` checks hazard rotation, supply timing, stock protection, response permissions and saves.
 - `npm run verify:emergencies-view` checks alerts, camera focus, partner dispatch, the response team and opt-out in Chromium. Add `-- --storm` or `-- --quake` to capture an impact.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.

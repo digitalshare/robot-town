@@ -400,6 +400,7 @@ export function createTownStore(storage = globalThis.localStorage) {
       next.region[0].emergency.enabled = false;
       for (const route of next.region) {
         route.auto = false;
+        route.preparedness.policy = 'manual';
         for (const pact of Object.values(route.pacts)) {
           pact.requester = null;
           pact.active = false;

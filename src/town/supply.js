@@ -93,7 +93,7 @@ export function dispatchBlock(routes, i) {
   return null;
 }
 
-export function advanceSupply(routes, dt) {
+export function advanceSupply(routes, dt, onDispatch) {
   let changed = false;
   const quorum = routes.filter(r => r.level).length >= 2;
   // Advance to the next arrival or completed batch. A delivery at the end
@@ -192,7 +192,7 @@ export function advanceSupply(routes, dt) {
     }
     if (serviced) reviewProposals(routes, requests);
     if (quorum && advanceCouncil(routes, step)) changed = true;
-    if (advanceEmergency(routes, step)) changed = true;
+    if (advanceEmergency(routes, step, onDispatch)) changed = true;
     dt -= step;
   }
   return changed;

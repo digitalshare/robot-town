@@ -1,12 +1,54 @@
-import { canRespond, hazards, incidentActive, responseCost } from '../town/emergencies.js';
+import { canRespond, hazards, incidentActive, responseCost, facilities, policies, impactSeconds, automaticDonor } from '../town/emergencies.js';
 import { pact, surplus } from '../town/diplomacy.js';
-import { lines } from '../town/region.js';
+import { fundingGap } from '../town/planning.js';
+import { describe, lines } from '../town/region.js';
 import { el } from './dom.js';
 
 export function setupEmergencies(find, railway, store, render) {
   const panel = find('emergencies'), title = find('hazard'), toggle = find('hazards');
   const info = find('impact'), stats = find('responses');
   toggle.onclick = () => { railway.toggleEmergencies(); render(); };
+  const prepare = find('prepare'), readiness = find('readiness');
+  prepare.onclick = () => {
+    readiness.hidden = !readiness.hidden;
+    prepare.setAttribute('aria-expanded', String(!readiness.hidden));
+    render();
+  };
+  const stations = lines.map((line, i) => {
+    const status = el('p'), gap = el('p');
+    const policy = el('select', { 'aria-label': line.name + ' automatic response', onchange: () => {
+      railway.setResponsePolicy(i, policy.value);
+      render();
+    } });
+    for (const [key, label] of Object.entries(policies)) policy.add(new Option(label, key));
+    const build = el('button', { onclick: () => {
+      railway.buildPreparedness(i, Number(build.dataset.level));
+      render();
+    } });
+    const row = el('div', {}, el('b', { text: line.name }), status, policy, build, gap);
+    readiness.append(row);
+    return routes => {
+      const r = routes[i];
+      row.hidden = !r.level;
+      if (row.hidden) return;
+      const { level, policy: mode } = r.preparedness;
+      status.textContent = !level ? 'Build a station to unlock automatic response.' :
+        level === 1 ? 'Station ready · Backup systems cut outages to 20s.' :
+        'Station and backup systems ready · 20s outages';
+      policy.hidden = !level;
+      policy.disabled = store.conflict;
+      policy.value = mode;
+      const facility = facilities[level];
+      build.hidden = gap.hidden = !facility;
+      if (!facility) return;
+      const missing = fundingGap(facility.cost, store.economy.balance());
+      gap.hidden = !missing;
+      if (missing) gap.textContent = 'Needed to keep reserves · ' + describe(missing);
+      build.dataset.level = level;
+      build.textContent = facility.name + ' · ' + describe(facility.cost);
+      build.disabled = !!missing || store.conflict;
+    };
+  });
   const donors = lines.map((line, i) => {
     const button = el('button', { onclick: () => {
       railway.dispatchResponse(i, Number(button.dataset.incident));
@@ -35,7 +77,7 @@ export function setupEmergencies(find, railway, store, render) {
     if (active) {
       const effect = e.phase === 'impact';
       info.textContent = (effect ? hazards[e.kind].effect + ' · ' + seconds + ' left' :
-        'Impact in ' + seconds + ' · ' + (e.kind === 'storm' ? 'Drone launches' : 'Mill production') + ' will pause for 45s') +
+        'Impact in ' + seconds + ' · ' + (e.kind === 'storm' ? 'Drone launches' : 'Mill production') + ' will pause for ' + impactSeconds(routes[e.site]) + 's') +
         '. Send two spare kits to ' + (effect ? 'restore service.' : 'prevent disruption.');
     } else {
       info.textContent = e.team ? 'Response team servicing ' + lines[e.site].name + '. Normal operations restored.' :
@@ -48,6 +90,12 @@ export function setupEmergencies(find, railway, store, render) {
     stats.hidden = !e.incidents;
     stats.textContent = e.responses + (e.responses === 1 ? ' response · ' : ' responses · ') +
       e.incidents + (e.incidents === 1 ? ' incident' : ' incidents');
+    if (e.phase === 'warning' && routes[e.site].preparedness.policy !== 'manual') {
+      const donor = automaticDonor(routes);
+      info.textContent += donor === null ? ' Auto response waiting for spare kits.' :
+        ' Auto response planned from ' + lines[donor].name + '.';
+    }
+    if (!readiness.hidden) stations.forEach(update => update(routes));
     donors.forEach(update => update(routes, e));
   };
 }

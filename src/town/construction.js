@@ -11,11 +11,30 @@ const lots = {
 
 export function constructionKey(r) {
   const d = r.development;
-  return [r.housing, r.workshop, r.substation, r.warehouse, r.plan.key,
+  return [r.preparedness.level, r.housing, r.workshop, r.substation, r.warehouse, r.plan.key,
     d.project, d.upgradeTime > 0].join('/');
 }
 
 export function buildDistrict(group, x, route, block) {
+  // Keep the response bay clear of passenger traffic on a south apron.
+  if (route.preparedness.level) {
+    const cx = x - 6;
+    block(MAT.wallDark, cx, -.6, 8.4, 5, 1, 4);
+    block(MAT.slab, cx, -.06, 8.4, 5, .12, 4);
+    for (const side of [-1, 1]) block(MAT.dark, cx + side * 1.8, -5.6, 9.6, .75, 10, .75);
+    block(MAT.orange, cx, 1.1, 8.4, 4.2, 2.2, 3.1);
+    block(MAT.wallWhite, cx, 2.25, 8.4, 4.5, .22, 3.4);
+    block(MAT.solar, cx, .95, 10, 3.4, 1.9, .14);
+    for (const side of [-1, 1]) {
+      block(MAT.cyanSoft, cx + side * 1.72, 1.9, 10.1, .34, .28, .22);
+      if (route.preparedness.level === 2) {
+        block(MAT.dark, cx + side * 1.6, 2.72, 8.4, .66, .8, 2.3);
+        block(MAT.teal, cx + side * 1.6, 3.15, 8.4, .58, .08, 2.1);
+      }
+    }
+    block(MAT.orange, cx, 2.4, 8.4, 2, .1, .65);
+    block(MAT.orange, cx, 2.4, 8.4, .65, .1, 2);
+  }
   const active = [];
   const d = route.development;
   const stage = route.level === 1 ? 'settlement' : 'hub';
