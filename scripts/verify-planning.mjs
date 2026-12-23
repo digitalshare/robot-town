@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { createTownStore } from '../src/town/townStore.js';
 import { createRegion } from '../src/town/region.js';
-import { buildTime, recommendation, reserve } from '../src/town/planning.js';
+import { Group } from 'three';
+import { createRailway } from '../src/town/railway.js';
+import { marketQuote, storageLimit } from '../src/town/supply.js';
+import { buildTime, recommendation, reserve, regionalPlan } from '../src/town/planning.js';
 
 let raw, town, rail;
 const storage = { getItem: () => raw, setItem: (_, data) => { raw = data; } };
@@ -132,3 +135,165 @@ rail.tick(30);
 assert.equal(site().workshop, false);
 assert.equal(balance().credits, 180);
 console.log('PASS trade-driven replanning, invalid timer recovery and conflicting saves');
+
+// Earlier housing permissions cannot buy stage upgrades or infrastructure.
+start({ level: 1, trips: 3, plan: { enabled: true } });
+rail.tick(buildTime);
+assert.equal(site().level, 1);
+assert.equal(site().development.upgrades, false);
+assert.equal(site().development.project, null);
+
+start({ level: 1, trips: 0, stock: 1 });
+Object.assign(balance(), { credits: 300, alloy: 50, goods: 12 });
+rail.toggleUpgrades(0);
+rail.tick(30);
+assert.equal(site().development.upgradeTime, 0);
+assert.equal(rail.send(0), null);
+rail.tick(20);
+assert.equal(site().level, 1);
+assert.equal(site().development.upgradeTime, 0);
+rail.tick(8);
+town.save();
+reload();
+assert.equal(site().development.upgrades, true);
+assert.equal(site().level, 1);
+rail.tick(12);
+assert.equal(site().level, 2);
+assert.equal(balance().credits, 235);
+rail.tick(60);
+assert.equal(site().level, 2);
+for (let i = 0; i < 2; i++) {
+  assert.equal(rail.send(0), null);
+  rail.tick(19);
+  rail.tick(1);
+}
+rail.tick(20);
+reload();
+assert.equal(site().level, 3);
+assert.equal(site().development.upgrades, false);
+assert.equal(balance().credits, 145);
+
+// A manual upgrade cannot contribute its progress to the next stage.
+start({ level: 1, trips: 3 });
+rail.toggleUpgrades(0);
+rail.tick(19);
+assert.equal(rail.build(0, 1), null);
+assert.equal(site().development.upgradeTime, 0);
+rail.tick(20);
+assert.equal(site().level, 2); // paying 90 would breach the credit reserve
+balance().credits = 130;
+rail.tick(19);
+rail.toggleUpgrades(0);
+rail.tick(10);
+assert.equal(site().level, 2);
+assert.equal(balance().credits, 130);
+
+start({ level: 1, trips: 1, supply: { output: 6 } }, { level: 1, trips: 9 });
+assert.equal(regionalPlan(rail.get())[0].key, 'warehouse');
+rail.toggleWork(0, 'warehouse');
+rail.toggleWork(0, 'substation');
+assert.equal(site().development.project, 'warehouse');
+rail.toggleWork(1, 'substation');
+rail.tick(10);
+town.save();
+reload();
+assert.equal(site().development.workTime, 10);
+rail.tick(10);
+assert.equal(storageLimit(site()), 10);
+assert.equal(site(1).substation, true);
+assert.equal(balance().credits, 100);
+assert.equal(marketQuote(rail.get(), 0).space, 8);
+site().supply.input = 10;
+site().supply.output = 10;
+site(1).stock = 1;
+balance().power = 43;
+assert.equal(rail.send(1, true), null);
+assert.equal(balance().power, 40);
+reload();
+assert.equal(site().supply.input, 10);
+assert.equal(site().supply.output, 10);
+assert.equal(site(1).elapsed, 0);
+assert.equal(regionalPlan(rail.get()).length, 2);
+rail.toggleWork(0, 'substation');
+rail.toggleUpgrades(0);
+rail.tick(5);
+town.prepareImport(town.exportTown())();
+reload();
+assert.equal(site().development.project, null);
+assert.equal(site().development.upgrades, false);
+assert.equal(site().warehouse, true);
+assert.equal(site(1).substation, true);
+assert.equal(site(1).elapsed, 5);
+console.log('PASS upgrade gates, reserve, cancellation, warehouse and substation effects, transfers');
+
+start({ level: 1, trips: 1 });
+rail.toggleUpgrades(0);
+rail.toggleWork(0, 'warehouse');
+rail.togglePlanner(0);
+const scene = new Group();
+const station = createRailway(town, scene);
+station.tick(5);
+station.update();
+const structure = key => scene.getObjectByName('construction-' + key);
+const initialHeight = structure('warehouse').scale.y;
+assert.ok(structure('settlement') && structure('workshop'));
+station.tick(5);
+station.update();
+assert.ok(structure('warehouse').scale.y > initialHeight);
+station.toggleWork(0, 'warehouse');
+station.update();
+assert.equal(structure('warehouse'), undefined);
+station.visit(0);
+assert.equal(structure('workshop'), undefined);
+station.visit(-1);
+assert.ok(structure('workshop'));
+station.tick(10);
+station.update();
+assert.equal(structure('settlement'), undefined);
+assert.equal(structure('workshop'), undefined);
+assert.equal(site().level, 2);
+assert.ok(site().workshop);
+console.log('PASS simultaneous 3D work sites, timer movement, cancellation and completion');
+
+// Storage expansion must affect deliveries, manufacturing and market quotes,
+// even when the destination has already filled its six original slots.
+start({ level: 1, supply: { output: 2, enabled: true } },
+  { level: 1, warehouse: true, supply: { input: 6, output: 6 } });
+rail.tick(1);
+assert.equal(site().supply.transit, 11);
+assert.equal(marketQuote(rail.get(), 1).space, 2);
+rail.tick(11);
+assert.equal(site(1).supply.input, 8);
+rail.tick(18);
+assert.equal(site(1).supply.output, 8);
+
+// A public work may finish mid-journey. Never reprice paid freight.
+start({ level: 1, stock: 1, trips: 1 });
+rail.toggleWork(0, 'substation');
+rail.tick(15);
+const power = balance().power;
+assert.equal(rail.send(0), null);
+rail.tick(5);
+reload();
+assert.equal(site().substation, true);
+assert.equal(site().elapsed, 5);
+assert.equal(balance().power, power - 4);
+rail.tick(15);
+assert.equal(balance().power, power - 4);
+
+// All three channels share resources. A manual build must leave other
+// projects paused and unpaid when remaining funds fall below the reserve.
+start({ level: 1, trips: 1 });
+rail.togglePlanner(0);
+rail.toggleUpgrades(0);
+rail.toggleWork(0, 'warehouse');
+rail.tick(19);
+assert.equal(rail.expand(0, 'workshop'), null);
+rail.tick(1);
+assert.equal(site().warehouse, true);
+assert.equal(site().level, 1);
+assert.equal(site().development.upgradeTime, 19);
+assert.equal(balance().credits, 95);
+rail.toggleWork(0, 'warehouse');
+assert.equal(site().development.project, null);
+console.log('PASS extended capacity, in-flight construction and competing project budgets');

@@ -1,7 +1,7 @@
-import { buildTime, recommendation, reserve, shortfall } from '../town/planning.js';
-import { lines, stages, describe, freightPower, trainPhase, tripTime } from '../town/region.js';
+import { buildTime, recommendation, reserve, shortfall, fundingGap, works, regionalPlan } from '../town/planning.js';
+import { lines, stages, describe, trainCost, trainPhase, tripTime } from '../town/region.js';
 
-import { mills, dispatchBlock, capacity, batchTime, marketQuote, serviceTime } from '../town/supply.js';
+import { mills, dispatchBlock, storageLimit, batchTime, marketQuote, serviceTime } from '../town/supply.js';
 import { el } from './dom.js';
 import { satisfaction, civicTarget, census, projects, routine, residentName, lotSeconds, moveInterval } from '../town/population.js';
 
@@ -41,6 +41,7 @@ export function setupRegion(store, railway, locate) {
       body.hidden = !r.level;
       health.textContent = r.level ? r.residents.length + ' bots · ' + satisfaction(r) + '% satisfied' : 'Offline';
       if (!r.level) return;
+      const capacity = storageLimit(r);
       const production = !s.input ? 'Needs ' + input : s.output === capacity ? 'Warehouse full' :
         'Next batch in ' + Math.ceil(batchTime - s.progress) + 's';
       inventory.textContent = s.input + '/' + capacity + ' ' + input + ' → ' + s.output + '/' + capacity +
@@ -63,6 +64,76 @@ export function setupRegion(store, railway, locate) {
       toggle.setAttribute('aria-pressed', String(s.enabled));
     };
   });
+  const board = find('board'), ranked = find('ranked'), upgrades = find('upgrades');
+  find('works').onclick = () => {
+    board.hidden = !board.hidden;
+    find('works').setAttribute('aria-expanded', String(!board.hidden));
+    render();
+  };
+  upgrades.onclick = () => { railway.toggleUpgrades(index()); render(); };
+  function timing(cost, elapsed) {
+    const gap = fundingGap(cost, store.economy.balance());
+    return gap ? 'Waiting for ' + describe(gap) : Math.ceil(buildTime - elapsed) + 's left';
+  }
+  const rows = new Map();
+  function workRow(i, key) {
+    const project = works[key];
+    const label = el('p'), status = el('p');
+    const bar = el('progress', { max: buildTime, 'aria-label': lines[i].name + ' ' + project.name });
+    const approve = el('button', { onclick: () => { railway.toggleWork(i, key); render(); } });
+    const view = el('button', { text: 'View site', onclick: () => {
+      chosen = true;
+      select.selectedIndex = i;
+      find('locate').click();
+    } });
+    const node = el('div', { className: 'work-row' },
+      el('b', { text: lines[i].name + ' · ' + project.name }), label, status, bar,
+      el('div', { className: 'sim-row' }, approve, view));
+    return { node, update(r, reason) {
+      const d = r.development, approved = d.project === key;
+      label.textContent = reason + ' · ' + project.effect;
+      status.textContent = describe(project.cost) + (approved ? ' · ' + timing(project.cost, d.workTime) : '');
+      bar.hidden = !approved;
+      bar.value = approved ? d.workTime : 0;
+      approve.disabled = store.conflict || Boolean(d.project && !approved);
+      approve.textContent = approved ? 'Cancel project' : 'Approve once';
+      approve.setAttribute('aria-pressed', String(approved));
+    } };
+  }
+  function renderBoard(routes) {
+    const proposals = regionalPlan(routes);
+    const nodes = proposals.map(({ i, key, reason }) => {
+      const id = i + key;
+      if (!rows.has(id)) rows.set(id, workRow(i, key));
+      const row = rows.get(id);
+      row.update(routes[i], reason);
+      return row.node;
+    });
+    if (ranked.children.length !== nodes.length || nodes.some((node, i) => ranked.children[i] !== node)) {
+      ranked.replaceChildren(...nodes);
+    }
+    const installed = routes.flatMap((r, i) => Object.keys(works).filter(k => r[k])
+      .map(k => lines[i].name + ' · ' + works[k].name));
+    find('installed').textContent = installed.length ? 'Completed — ' + installed.join(' / ') :
+      nodes.length ? '' : 'Build an outpost to start planning.';
+  }
+  function renderGrowth(i, r) {
+    const next = stages[r.level + 1], d = r.development;
+    find('growth').hidden = !next;
+    if (!next) return;
+    find('next').textContent = next.name;
+    const reason = railway.check(i, 'build');
+    const remaining = stages.slice(r.level + 1).map(stage => stage.name + ' · ' + describe(stage.cost));
+    find('terms').textContent = remaining.join(' / ') + '. ' +
+      (reason || (d.upgrades ? timing(next.cost, d.upgradeTime) : '20s per stage. Town reserves apply.'));
+    const bar = find('upgrade-progress');
+    bar.max = buildTime;
+    bar.hidden = !d.upgrades;
+    bar.value = d.upgradeTime;
+    upgrades.disabled = store.conflict;
+    upgrades.setAttribute('aria-pressed', String(d.upgrades));
+    upgrades.textContent = d.upgrades ? 'Stop stage upgrades' : 'Auto-upgrade through trade hub';
+  }
   let chosen = false;
   select.onchange = () => {
     chosen = true;
@@ -73,7 +144,7 @@ export function setupRegion(store, railway, locate) {
   find('locate').onclick = () => {
     railway.visit(-1);
     const line = lines[index()];
-    locate(line.x - 3, line.z, 2.4);
+    locate(line.x - 10, line.z + 2, Math.min(3, 2.4 * innerWidth / innerHeight), 9.5);
     render();
   };
   find('home').onclick = () => {
@@ -130,6 +201,7 @@ export function setupRegion(store, railway, locate) {
 
   function renderCity(i, r) {
     renderPlan(r);
+    renderGrowth(i, r);
     const { beds, jobs, count, employed, demand, openings, seeking } = census(r);
     find('beds').textContent = count + '/' + beds + ' beds occupied';
     find('jobs').textContent = employed + '/' + jobs + ' jobs filled';
@@ -188,6 +260,7 @@ export function setupRegion(store, railway, locate) {
     if (panel.hidden) return;
     const routes = railway.get();
     const mapped = store.getState().missions.regions;
+    if (!board.hidden) renderBoard(routes);
     if (!flows.hidden) cards.forEach(update => update(routes, mapped));
     if (!chosen) {
       const first = mapped.findIndex(site => site.mapped);
@@ -209,7 +282,7 @@ export function setupRegion(store, railway, locate) {
     if (!mapped[i].mapped) return;
     find('stage').textContent = line.industry + ' · ' + r.residents.length +
       (r.residents.length === 1 ? ' local robot · ' : ' local robots · ') + r.trips + (r.trips === 1 ? ' round trip' : ' round trips');
-    find('offer').textContent = describe(line.cost) + ' + ' + freightPower + ' power → ' + describe(line.cargo);
+    find('offer').textContent = describe(line.cost) + ' + ' + trainCost(r) + ' power → ' + describe(line.cargo);
     find('service').hidden = !r.level;
     if (r.level) {
       renderCity(i, r);

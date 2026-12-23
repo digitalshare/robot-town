@@ -23,6 +23,7 @@
     "verify:population": "node scripts/verify-population.mjs",
     "verify:supply": "node scripts/verify-supply.mjs",
     "verify:planning": "node scripts/verify-planning.mjs",
+    "verify:construction": "node scripts/verify-construction-view.mjs",
     "verify:city": "node scripts/verify-city-view.mjs",
     "verify:operations": "node scripts/verify-operations.mjs",
     "verify": "node scripts/verify.mjs",

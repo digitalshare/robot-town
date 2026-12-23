@@ -36,7 +36,7 @@ Once a charting flight returns, open **Economy → Regions**, choose the site an
 | Settlement | 1 | 65 credits, 6 alloy and 1 good | 2 | 55 s |
 | Trade hub | 3 | 90 credits, 8 alloy and 2 goods | 3 | 35 s |
 
-Each construction adds one lot. **Send train** spends one local lot, 4 power and the outbound cargo immediately. The train brings the return cargo to town after a 20-second round trip. The ledger records both transactions.
+Each stage adds one lot. **Send train** spends one local lot, 4 power (3 with a rail substation) and the outbound cargo immediately. The train brings the return cargo to town after a 20-second round trip. The ledger records both transactions.
 
 | Site | Send | Receive |
 | --- | --- | --- |
@@ -57,12 +57,25 @@ In **Economy → Regions**, develop a mapped site to welcome the first operator.
 
 ## City planning
 
-Open **Economy → Regions** and select a developed site. The **City planner** explains which expansion would help and shows the cost. Automatic construction starts off. Enabling it authorizes just that site to build its dormitory and workshop once each, for at most 70 credits, 7 alloy and 1 good in total. Stage upgrades still require a manual order.
+Open **Economy → Regions** and select a developed site. The **City planner** explains which expansion would help and shows the cost. Automatic construction starts off. Enabling it authorizes just that site to build its dormitory and workshop once each, for at most 70 credits, 7 alloy and 1 good in total. Stage upgrades and infrastructure have separate permissions.
 
 - When jobs outnumber beds, the planner prioritizes housing. With openings and spare beds, it waits for arrivals. When jobs are full or residents need work, it proposes a workshop. Closing a workshop suspends planning.
 - Each project needs 20 active seconds. The planner pauses whenever the build would leave town with less than 40 credits, 4 alloy or 1 good. Materials are charged only at completion. Simultaneous plans check the shared balance in map order.
 - **Stop automatic construction** cancels progress without charge. Building manually still works. Changing the recommended project resets its timer. After both expansions, planning ends automatically.
 - Local reloads resume approved plans. Construction pauses offline. Imported towns keep completed projects and clear automatic construction permission and progress.
+
+### Stage upgrades and public works
+
+Use **Auto-upgrade through trade hub** on a developed site to allow both remaining stages. Each stage needs the freight trips and materials in the development table. The 20-second timer starts after the qualifying train returns. This permission never dispatches trains. You can still upgrade manually. Doing so resets the stage timer. **Stop stage upgrades** cancels pending upgrades, and reaching trade hub switches them off.
+
+Open **Regional infrastructure** for a ranked list of projects. Busy rail lines and nearly full warehouses rank higher. Choose **Approve once** to authorize a specific project at a specific site. Changes in the ranking leave that choice intact. Each site can have one public work in progress. Choose **Cancel project** to withdraw it before completion.
+
+| Project | Cost | Effect |
+| --- | --- | --- |
+| Rail substation | 35 credits and 4 alloy | Saves 1 power on each future train, including recurring trade |
+| Warehouse | 45 credits, 5 alloy and 1 good | Increases both input and export capacity from 6 to 10 |
+
+Use **View site** to watch scaffolds, moving hoists and rising walls on the exterior platform. Local expansions, public works and stage upgrades can progress together. Each takes 20 active seconds and uses the same town reserves. At a single site, local expansions check funds first, followed by public works and stage upgrades. Completed projects survive imports. All three permissions start off in older saves and are cleared on import.
 
 ## Regional supply network
 
@@ -74,7 +87,7 @@ Under **Economy → Regions → Supply network**, use **Auto-send** on each deve
 | Relay Basin | 1 alloy | 2 goods | Glass Flats |
 | Glass Flats | 1 good | 2 power | Copper Ridge |
 
-Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A cargo drone carries each shipment for 12 seconds. Choose **Follow cargo drone** on the sending card during flight. The camera returns to the map on delivery or when you press Escape. Saved flights resume from their recorded position. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
+Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots, or ten with a warehouse. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A cargo drone carries each shipment for 12 seconds. Choose **Follow cargo drone** on the sending card during flight. The camera returns to the map on delivery or when you press Escape. Saved flights resume from their recorded position. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
 
 **Regional market.** Buy one input for a mill or sell two exports from its warehouse. The buttons show the total town credit cost or payout. Purchases cost more when local supplies run low, population grows or residents miss service. Export prices rise when output is scarce or the next settlement needs supplies. Incoming cargo reserves two slots and counts toward destination supply. An outdated price is rejected and the ledger records completed trades.
 
@@ -149,7 +162,8 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 
 ## Development checks
 
-- `npm run verify:planning` covers demand, competing plans, reserves, cancellation, manual overrides, reloads and import safety.
+- `npm run verify:construction` checks the infrastructure board, stage permissions and the exterior construction view in Chromium.
+- `npm run verify:planning` covers stage gates, infrastructure, construction animation, demand, competing plans, reserves, cancellation, manual overrides, reloads and import safety.
 - `npm run verify:supply` checks supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.

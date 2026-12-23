@@ -1,4 +1,4 @@
-# Robot Town handoff through Phase 16
+# Robot Town handoff through Phase 17
 
 Start with [the simulation guide](SIMULATION.md) for controls, economy rules, save behavior, test coverage and Blender export commands. The app runs in a browser with Three.js, Rapier and Web Audio. Generated geometry is tracked. Blender is optional for normal development.
 
@@ -32,8 +32,10 @@ Run `npm run verify:supply` and `npm run verify:city`. To try the production loo
 
 Select **Follow cargo drone** during a transfer. Check that buying inputs preserves reserved arrival slots. The regional market and follow controls are created in `src/ui/region.js` before fleet camera binding.
 
-## Phase 17 in progress — Autonomous construction and city planning
+## Phase 17 — Autonomous construction and city planning
 
-The first planner covers dormitories and workshops on developed regional sites. See `src/town/planning.js` for priorities, reserves and the project timer. `src/town/region.js` runs plans in map order and uses the existing manual build transaction. Import clears spending permission in `src/town/townStore.js`.
+Each developed site has separate permissions for local housing and employment, stage upgrades and a single infrastructure project. See `src/town/planning.js` for priorities, reserves and the project timer. `src/town/region.js` runs plans in map order and uses the existing manual build transaction. Import clears spending permission in `src/town/townStore.js`.
 
-Run `npm run verify:planning` and `npm run verify:city`. To try it, build a fresh outpost and enable automatic construction under **Economy → Regions**. With enough resources the planner builds a workshop, then a dormitory. Check the ledger and resident arrivals.
+Run `npm run verify:planning`, `npm run verify:construction` and `npm run verify:city`. To try it, build a fresh outpost and enable automatic construction under **Economy → Regions**. With enough resources the planner builds a workshop, then a dormitory. Check the ledger and resident arrivals.
+
+Open **Regional infrastructure** to approve a warehouse or rail substation. Use **View site** to see active hoists and scaffolding. The exterior lots and animation live in `src/town/construction.js`. Stage upgrades require their own opt-in and completed trips. Verify that a mid-project reload resumes the timers, while an import clears permissions and retains completed assets.
