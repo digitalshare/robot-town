@@ -4,12 +4,13 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { createTownStore } from '../src/town/townStore.js';
 
+const festival = process.argv.includes('--festival');
 let fixture;
 const town = createTownStore({ getItem: () => null, setItem: (key, value) => { fixture = { key, value }; } });
 const state = town.getState();
 state.missions.regions[0].mapped = true;
 state.region[0] = { level: 2, trips: 2, time: 42, community: {
-  pairs: true, meetings: 1, bonds: [{ a: 1, b: 2, points: 2 }],
+  pairs: true, meetings: festival ? 2 : 1, bonds: [{ a: 1, b: 2, points: 2 }],
 } };
 town.save();
 const server = await createServer({ server: { host: '127.0.0.1', port: 5217 } });
@@ -31,15 +32,23 @@ try {
     }
     document.querySelector('#rail-community').scrollIntoView({ block: 'center' });
   });
+  assert.match(await page.textContent('#rail-personality'), /Host/);
+  if (festival) {
+    await page.evaluate(() => document.querySelector('#rail-festival').click());
+    await page.waitForFunction(() => document.querySelector('#rail-gathering').textContent.includes('Lantern festival'));
+  }
   await page.waitForFunction(() => document.querySelector('#rail-housemate').textContent.includes('WR-02'),
     null, { timeout: 90000 });
-  assert.match(await page.textContent('#rail-contacts'), /WR-02 · Housemate · 4 points/);
+  assert.match(await page.textContent('#rail-contacts'), festival ? /WR-02 · Housemate · 5 points/ : /WR-02 · Housemate · 4 points/);
+  assert.match(await page.textContent('#rail-housemate'), /Sharing 1 kit/);
+  if (festival) assert.match(await page.textContent('#rail-festival-info'), /1 held/);
   mkdirSync('shots', { recursive: true });
-  await page.screenshot({ path: 'shots/community.png' });
+  await page.screenshot({ path: festival ? 'shots/festival.png' : 'shots/community.png' });
   await page.click('#rail-open');
   assert.equal(await page.getAttribute('#rail-open', 'aria-pressed'), 'true');
   await page.selectOption('#rail-resident', '2');
   assert.match(await page.textContent('#rail-housemate'), /WR-01/);
+  assert.match(await page.textContent('#rail-personality'), /Loyal/);
   assert.deepEqual(errors, []);
   console.log('PASS gathering, mutual household, format controls and resident picker');
 } finally {

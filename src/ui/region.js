@@ -1,4 +1,4 @@
-import { contacts, mate, friendship, gatheringTime, gatheringWeight } from '../town/community.js';
+import { contacts, mate, friendship, gatheringTime, gatheringWeight, personality, festivalDue, festivalActive, kitDemand } from '../town/community.js';
 import { buildTime, recommendation, reserve, shortfall, fundingGap, works, regionalPlan } from '../town/planning.js';
 import { lines, stages, describe, trainCost, trainPhase, tripTime } from '../town/region.js';
 
@@ -59,7 +59,7 @@ export function setupRegion(store, railway, locate) {
       sell.textContent = 'Sell 2 ' + output + ' · ' + quote.sell + ' cr';
       buy.disabled = store.conflict || !quote.space || store.economy.balance().credits < quote.buy;
       sell.disabled = store.conflict || s.output < 2;
-      upkeep.textContent = s.kits + ' kits · ' + r.residents.length + ' due in ' + Math.ceil(serviceTime - s.service) +
+      upkeep.textContent = s.kits + ' kits · ' + kitDemand(r) + ' due in ' + Math.ceil(serviceTime - s.service) +
         's' + (s.unserved ? ' · Missed service: ' + s.unserved : '');
       toggle.disabled = store.conflict || (!routes[to].level && !s.enabled);
       toggle.setAttribute('aria-pressed', String(s.enabled));
@@ -207,6 +207,8 @@ export function setupRegion(store, railway, locate) {
     };
   }
 
+  const festival = find('festival');
+  festival.onclick = () => { railway.bookFestival(index()); render(); };
   function renderCommunity(i, r, bot) {
     const c = r.community;
     const n = c.households.length;
@@ -214,7 +216,16 @@ export function setupRegion(store, railway, locate) {
     const countdown = Math.ceil((gatheringTime - r.time + 60) % 60);
     const event = r.residents.length < 2 ? 'Needs two residents' :
       gatheringWeight(r) === 1 ? 'Gathering in the commons' : 'Next gathering in ' + countdown + 's';
-    find('gathering').textContent = event + ' · ' + c.meetings + ' held';
+    const celebrating = festivalActive(r);
+    find('gathering').textContent = (celebrating ? 'Lantern festival' : event) + ' · ' + c.meetings + ' held';
+    const automatic = !c.booked && festivalDue(r);
+    festival.disabled = store.conflict || automatic || (!c.booked && (r.residents.length < 2 || c.since < 2));
+    festival.textContent = c.booked ? 'Cancel lantern festival' : automatic ? 'Hall festival scheduled' :
+      c.since < 2 ? 'Festival unlocks in ' + (2 - c.since) + (c.since ? ' gathering' : ' gatherings') : 'Host festival next gathering';
+    find('festival-info').textContent = (celebrating || festivalDue(r) ?
+      'Festival · All neighbors gain 2 points, plus 1 for a Host.' :
+      'Free festivals replace one gathering. Community halls host every fourth gathering.') +
+      ' · ' + c.festivals + ' held';
     for (const mode of ['open', 'pairs']) {
       find(mode).setAttribute('aria-pressed', String(c.pairs === (mode === 'pairs')));
       find(mode).disabled = store.conflict;
@@ -222,7 +233,9 @@ export function setupRegion(store, railway, locate) {
     find('social-help').textContent = (c.pairs ? 'Pairs gain 2 points. An odd guest gains 1.' :
       'Everyone gains 1 point with each neighbor.') + ' Friends at 2, household at 4 if both are free.';
     const partner = mate(c, bot.id);
-    find('housemate').textContent = partner ? 'Housemate · ' + residentName({ id: partner }) : 'Independent resident';
+    find('housemate').textContent = partner ? 'Sharing 1 kit with ' + residentName({ id: partner }) : 'Independent resident';
+    const trait = personality(bot.id);
+    find('personality').textContent = trait.name + ' · ' + trait.effect;
     const routes = railway.get();
     const list = find('contacts');
     const labels = contacts(routes, bot.id).map(({ id, points }) => {

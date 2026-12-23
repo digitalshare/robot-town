@@ -64,9 +64,25 @@ With at least two residents, the settlement gathers once per 60 active seconds. 
 - **Open house** gives every pair one point. Use this to introduce new arrivals.
 - **Pair chats** gives matched pairs two points. Existing households pair first, followed by the strongest ties. An odd guest joins one conversation for a point with one participant.
 
-Residents become friends at two points. At four points, two local residents without housemates form a household. Each household adds three satisfaction points up to a town score of 100. Each robot keeps its own berth, job eligibility and service kit needs. A move ends the local household and preserves friendships. Scores stop at 99.
+Residents become friends at two points. At four points, two local residents without housemates form a household. Each household adds three satisfaction points up to a town score of 100. Housemates share one service kit per minute. Each robot keeps its own berth and job eligibility. A move ends the local household and preserves friendships. Scores stop at 99.
 
-Gatherings are free and pause offline. Saves and imports retain the gathering format, relationships, households and shift clock. Earlier saves begin with open houses and no connections.
+### Lantern festivals
+
+After two ordinary gatherings, select **Host festival next gathering** in the Community panel. You can cancel before scoring. A settlement with a community hall automatically holds a festival after three ordinary gatherings. A festival replaces one gathering, then the selected format resumes. Everyone gains two points with each neighbor, plus one if either participant is a Host. The next festival unlocks after two more ordinary gatherings.
+
+Gatherings are free and pause offline. Saves and imports retain festival bookings, gathering format, relationships, households and the shift clock. Saves from before community life begin with open houses and no connections.
+
+### Social traits and moves
+
+Each resident has a stable trait determined by their WR number. The Community panel shows the selected robot's trait and current ties.
+
+| Trait | Social effect | Points needed to move for a friend |
+| --- | --- | ---: |
+| Adventurous | Will move as soon as a friendship forms | 2 |
+| Host | Adds one point per festival connection, once per pair | 4 |
+| Loyal | Adds one point per pair chat with an existing housemate, once per pair | 6 |
+
+Job seekers take priority over moves caused by shortages, then residents may move to join friends. Within each group, stronger destination ties have priority. A voluntary move requires a connection stronger than the robot's closest local tie, an open bed and job, and a supplied destination with no missed service and at least the same satisfaction score. It never breaks up a household or takes the operator. The ledger names the friend the robot joined.
 
 ## City planning
 
@@ -104,7 +120,7 @@ Each new or legacy mill starts with two inputs. A batch takes 30 active seconds.
 
 **Regional market.** Buy one input for a mill or sell two exports from its warehouse. The buttons show the total town credit cost or payout. Purchases cost more when local supplies run low, population grows or residents miss service. Export prices rise when output is scarce or the next settlement needs supplies. Incoming cargo reserves two slots and counts toward destination supply. An outdated price is rejected and the ledger records completed trades.
 
-**Resident upkeep.** Every 60 active seconds, each resident needs one service kit. Each settlement starts with eight kits. When the stock falls short, the settlement converts one spare input into eight kits, protecting the last input for the mill. A missed service reduces satisfaction by up to 25 points in proportion to unmet demand until the next service check. Supply cards show the stock, next demand, countdown and last shortfall. Buy extra inputs before the next check or enable deliveries upstream.
+**Resident upkeep.** Every 60 active seconds, each household and each independent resident needs one service kit. Households are served first. The shortage count reports individual residents who missed service. Each settlement starts with eight kits. When the stock falls short, the settlement converts one spare input into eight kits, protecting the last input for the mill. A missed service reduces satisfaction by up to 25 points in proportion to unmet demand until the next service check. Supply cards show the stock, next demand, countdown and last shortfall. Buy extra inputs before the next check or enable deliveries upstream.
 
 Six completed batches open a community hall, visible on the south platform, and increase local freight production speed by 15 percentage points. The satisfaction score starts at 40. Available inputs add 25, adequate housing 10, full employment 15 and a hall 10. When no job seekers are available, a supplied district with an open job and bed may attract an employed worker from a district with no inputs or missed service if the destination scores at least 30 points higher. The last operator stays.
 
@@ -176,7 +192,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 ## Development checks
 
 - `npm run verify:community` checks meetings, friendships, household formation, migration and save recovery.
-- `npm run verify:community-view` checks gatherings and the resident picker in Chromium.
+- `npm run verify:community-view` checks gatherings and the resident picker in Chromium. Add `-- --festival` to check booking, lanterns and the Host bonus.
 - `npm run verify:construction` checks the infrastructure board, stage permissions and the exterior construction view in Chromium.
 - `npm run verify:planning` covers stage gates, infrastructure, construction animation, demand, competing plans, reserves, cancellation, manual overrides, reloads and import safety.
 - `npm run verify:supply` checks supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.

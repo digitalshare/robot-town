@@ -1,4 +1,4 @@
-import { relocate, gatheringWeight } from './community.js';
+import { relocate, gatheringWeight, festivalActive, personality, contacts, mate, civicTarget } from './community.js';
 
 // Residents live exclusively on regional routes. Array order assigns permanent
 // berths and gives incumbents first claim on jobs as the district grows.
@@ -50,7 +50,7 @@ export function restorePopulation(routes, raw) {
   });
 }
 
-export const civicTarget = 6;
+export { civicTarget };
 
 export function satisfaction(r) {
   const { demand, seeking } = census(r);
@@ -65,15 +65,36 @@ export function satisfaction(r) {
 export function settle(routes, i) {
   const r = routes[i];
   if (!census(r).openings) return;
-  // Unemployed workers move first. A developed, well-supplied site can
-  // also attract a worker from a stalled mill without taking its last operator.
-  const source = routes.find(other => census(other).seeking) ??
-    routes.find(other => other.residents.length > 1 && (!other.supply.input || other.supply.unserved) &&
-      r.supply.input && satisfaction(r) >= satisfaction(other) + 30);
-  const bot = source ? source.residents.pop() : recruit(routes, i);
+  // Job seekers and emergency moves retain priority. Voluntary moves
+  // require a stronger connection away than at home and no housemate.
+  const destination = new Set(r.residents.map(bot => bot.id));
+  const candidates = [];
+  for (const other of routes) {
+    if (other === r || other.residents.length < 2) continue;
+    const { employed, seeking } = census(other);
+    const hardship = (!other.supply.input || other.supply.unserved) &&
+      r.supply.input && satisfaction(r) >= satisfaction(other) + 30;
+    const locals = new Set(other.residents.map(bot => bot.id));
+    for (let j = other.residents.length - 1; j >= (seeking ? employed : 1); j--) {
+      const { id } = other.residents[j];
+      const ties = contacts(routes, id);
+      const friend = ties.find(edge => destination.has(edge.id));
+      const home = ties.find(edge => locals.has(edge.id))?.points || 0;
+      const reunion = friend && friend.points >= personality(id).threshold &&
+        friend.points > home && !mate(other.community, id) && r.supply.input &&
+        !r.supply.unserved && satisfaction(r) >= satisfaction(other);
+      if (!seeking && !hardship && !reunion) continue;
+      candidates.push({ source: other, j, priority: seeking ? 2 : hardship ? 1 : 0,
+        strength: friend?.points || 0, friend: friend?.id });
+    }
+  }
+  candidates.sort((a, b) => b.priority - a.priority || b.strength - a.strength);
+  const choice = candidates[0];
+  const source = choice?.source;
+  const bot = source ? source.residents.splice(choice.j, 1)[0] : recruit(routes, i);
   if (source) relocate(source, r, bot.id);
   r.residents.push(bot);
-  return { bot, from: routes.indexOf(source) };
+  return { bot, from: routes.indexOf(source), friend: choice?.priority === 0 ? choice.friend : null };
 }
 
 export function residentName(bot) {
@@ -86,7 +107,7 @@ export function routine(r, slot) {
   const weight = gatheringWeight(r);
   const task = shift(r, slot);
   if (!weight) return task;
-  if (weight === 1) return { room: 'commons', action: r.community.pairs ? 'Pair chats' : 'Open house', position: .5 };
+  if (weight === 1) return { room: 'commons', action: festivalActive(r) ? 'Lantern festival' : r.community.pairs ? 'Pair chats' : 'Open house', position: .5 };
   return { room: 'platform', action: r.time < 46 ? 'To gathering' : 'Returning',
     position: task.position * (1 - weight) + .5 * weight };
 }

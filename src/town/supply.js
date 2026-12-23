@@ -1,3 +1,4 @@
+import { kitDemand } from './community.js';
 // Regional industry has its own warehouses and short-haul service.
 // Nothing here debits the town or changes a paid train's manifest.
 export const mills = [
@@ -29,12 +30,15 @@ export function marketQuote(routes, i) {
 
 function serviceResidents(r) {
   const s = r.supply;
-  const demand = r.residents.length;
+  const demand = kitDemand(r);
   if (s.kits < demand && s.input > 1) {
     s.input--;
     s.kits += kitYield;
   }
-  s.unserved = Math.max(0, demand - s.kits);
+  // A shared kit covers both housemates. Serve households first, and
+  // report the number of residents missed, not the number of kits short.
+  const shared = Math.min(s.kits, r.community.households.length);
+  s.unserved = Math.max(0, r.residents.length - s.kits - shared);
   s.kits = Math.max(0, s.kits - demand);
   s.service = 0;
 }

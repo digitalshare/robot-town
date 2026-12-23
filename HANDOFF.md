@@ -1,4 +1,4 @@
-# Robot Town handoff through Phase 17
+# Robot Town handoff through Phase 18
 
 Start with [the simulation guide](SIMULATION.md) for controls, economy rules, save behavior, test coverage and Blender export commands. The app runs in a browser with Three.js, Rapier and Web Audio. Generated geometry is tracked. Blender is optional for normal development.
 
@@ -40,8 +40,10 @@ Run `npm run verify:planning`, `npm run verify:construction` and `npm run verify
 
 Open **Regional infrastructure** to approve a warehouse or rail substation. Use **View site** to see active hoists and scaffolding. The exterior lots and animation live in `src/town/construction.js`. Stage upgrades require their own opt-in and completed trips. Verify that a mid-project reload resumes the timers, while an import clears permissions and retains completed assets.
 
-## Phase 18 in progress — Community life
+## Phase 18 — Community life
 
 Regional residents meet in the commons. Under **Economy → Regions → View interior**, select **Pair chats** and watch the resident list after two gatherings. Check each housemate and reload to verify the connection.
 
 The settlement clock in `src/town/region.js` orders migration and meetings. `src/town/community.js` stores each bond once with the lower ID's current settlement. Moves transfer those records and dissolve local households. Keep the crew partnership system separate. Run `npm run verify:community` and `npm run verify:community-view`.
+
+Select **Host festival next gathering** after two ordinary meetings or wait for the community hall to host after three. Run `npm run verify:community-view -- --festival` for the festival screenshot and UI checks. Traits are derived from permanent IDs in `community.js`. `population.js` ranks movers by need and friendship. `supply.js` allocates shared kits to households first.

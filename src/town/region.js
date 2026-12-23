@@ -1,4 +1,4 @@
-import { restoreCommunities, gather, gatheringTime } from './community.js';
+import { restoreCommunities, gather, gatheringTime, festivalDue } from './community.js';
 import { plannerState, advancePlan, developmentState, works, buildTime, fundingGap } from './planning.js';
 import { restoreSupply, advanceSupply, marketQuote, mills } from './supply.js';
 import { baseBeds, restorePopulation, settle, projects, lotSeconds, residentName, moveInterval, cycle } from './population.js';
@@ -141,6 +141,13 @@ export function createRegion(store) {
     d.upgradeTime += upgradeSeconds;
     if (d.upgradeTime >= buildTime - 1e-8) build(i, r.level);
   }
+  function bookFestival(i) {
+    const r = get()[i];
+    if (!r?.level || store.conflict || r.residents.length < 2 || r.community.since < 2) return;
+    if (!r.community.booked && festivalDue(r)) return;
+    r.community.booked = !r.community.booked;
+    save();
+  }
   function toggleGathering(i) {
     const r = get()[i];
     if (!r?.level || store.conflict) return;
@@ -246,7 +253,8 @@ export function createRegion(store) {
         if (!arrival) continue;
         const source = lines[arrival.from]?.name || 'Frontier';
         changed = true;
-        store.economy.record(residentName(arrival.bot) + ' · ' + source + ' → ' + lines[i].name);
+        const reunion = arrival.friend ? ' · Joined ' + residentName({ id: arrival.friend }) : '';
+        store.economy.record(residentName(arrival.bot) + ' · ' + source + ' → ' + lines[i].name + reunion);
       }
       if (r.elapsed === null) {
         if (dispatch && r.auto) send(i, true);
@@ -277,5 +285,5 @@ export function createRegion(store) {
     }
     if (changed) save();
   }
-  return { get, check, build, expand, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
+  return { get, check, build, expand, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, tradeLocal, tick };
 }

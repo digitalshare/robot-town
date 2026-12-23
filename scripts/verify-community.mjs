@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createTownStore } from '../src/town/townStore.js';
 import { createRegion, regionState } from '../src/town/region.js';
-import { contacts, gather, mate } from '../src/town/community.js';
+import { contacts, gather, mate, festivalDue, festivalActive, kitDemand, personality } from '../src/town/community.js';
 import { census, routine, satisfaction, settle } from '../src/town/population.js';
 
 let raw;
@@ -76,7 +76,81 @@ const broken = regionState([{ level: 2, community: {
   households: [[1, 2], [2, 3], [1, 3]],
 } }], missions);
 assert.deepEqual(broken[0].community, {
-  pairs: false, meetings: 0, households: [[1, 2]],
+  pairs: false, meetings: 0, festivals: 0, since: 0, booked: false, households: [[1, 2]],
   bonds: [{ a: 1, b: 2, points: 99 }, { a: 2, b: 3, points: 5 }],
 });
 console.log('PASS regional friendships, household separation, new households and malformed save recovery');
+
+// Schedule a festival in an ordinary settlement and save on either side
+// of its scoring instant. The selected meeting format must survive.
+town.getState().region = regionState([{ level: 2, trips: 2, time: 45,
+  community: { pairs: true, meetings: 2 }, supply: { service: 10 } }], missions);
+rail.bookFestival(0);
+assert.ok(festivalDue(local()));
+rail.bookFestival(0);
+assert.equal(festivalDue(local()), false);
+rail.bookFestival(0);
+reload();
+assert.equal(festivalActive(local()), true);
+assert.equal(routine(local(), 0).action, 'Lantern festival');
+rail.tick(1);
+assert.equal(social().festivals, 1);
+assert.equal(social().booked, false);
+assert.equal(social().pairs, true);
+assert.equal(contacts(rail.get(), 1)[0].points, 3);
+assert.equal(contacts(rail.get(), 2).find(e => e.id === 3).points, 2);
+assert.equal(personality(1).name, 'Host');
+assert.equal(personality(2).name, 'Loyal');
+assert.equal(personality(3).name, 'Adventurous');
+reload();
+assert.ok(festivalActive(local()));
+rail.bookFestival(0);
+assert.equal(social().booked, false);
+rail.tick(11);
+assert.equal(festivalActive(local()), false);
+assert.equal(social().festivals, 1);
+rail.tick(49);
+assert.equal(mate(social(), 1), 2);
+const beforeChat = contacts(rail.get(), 1)[0].points;
+rail.tick(60);
+assert.equal(contacts(rail.get(), 1)[0].points, beforeChat + 3);
+assert.equal(kitDemand(local()), 2);
+local().supply.kits = 1;
+local().supply.input = 0;
+local().supply.service = 59;
+rail.tick(1);
+assert.equal(local().supply.unserved, 1);
+assert.equal(local().supply.kits, 0);
+const hall = regionState([{ level: 2, trips: 2, supply: { batches: 6 } }], missions)[0];
+for (let i = 0; i < 3; i++) gather(hall);
+assert.ok(festivalDue(hall));
+gather(hall);
+assert.equal(hall.community.festivals, 1);
+assert.equal(festivalDue(hall), false);
+console.log('PASS festival booking, cooldown, automatic hall events, trait bonuses and shared kits');
+
+function reunion(points, resident = 3) {
+  return regionState([
+    { level: 2, trips: 2, residents: [{ id: 1 }, { id: resident }],
+      community: { bonds: [{ a: resident, b: 8, points }] } },
+    { level: 2, trips: 2, residents: [{ id: 8 }] },
+  ], missions);
+}
+const moving = reunion(2);
+assert.equal(settle(moving, 1).friend, 8);
+assert.equal(moving[1].residents[1].id, 3);
+assert.equal(moving[0].residents.length, 1);
+assert.equal(settle(moving, 0).from, -1);
+assert.equal(settle(reunion(2, 2), 1).from, -1);
+assert.equal(settle(reunion(6, 2), 1).bot.id, 2);
+const attached = reunion(10);
+attached[0].community.households.push([1, 3]);
+assert.equal(settle(attached, 1).from, -1);
+const shortage = reunion(10);
+shortage[1].supply.input = 0;
+assert.equal(settle(shortage, 1).from, -1);
+const jobs = reunion(10);
+jobs[2] = regionState([null, null, { level: 2, trips: 1,
+  residents: [{ id: 10 }, { id: 11 }, { id: 12 }] }], missions)[2];
+assert.equal(settle(jobs, 1).bot.id, 12);
+console.log('PASS friendship moves, local ties, household protection, supply and job priority');

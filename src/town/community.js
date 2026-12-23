@@ -3,6 +3,28 @@
 export const gatheringTime = 46;
 export const friendship = 2;
 export const household = 4;
+export const civicTarget = 6;
+
+// Traits follow stable IDs, including residents in pre-trait saves.
+const traits = [
+  { name: 'Adventurous', threshold: 2, effect: 'Moves to join friends at 2 points.' },
+  { name: 'Host', threshold: 4, effect: 'Adds a point to each festival connection.' },
+  { name: 'Loyal', threshold: 6, effect: 'Gains an extra point in chats with a housemate.' },
+];
+export const personality = id => traits[id % traits.length];
+
+export function festivalDue(r) {
+  return r.community.booked || (r.community.since >= 3 && r.supply.batches >= civicTarget);
+}
+
+export function festivalActive(r) {
+  if (!gatheringWeight(r)) return false;
+  if (r.time < gatheringTime) return festivalDue(r);
+  return r.community.festivals > 0 && r.community.since === 0;
+}
+
+export const kitDemand = r => r.residents.length - r.community.households.length;
+
 
 export function restoreCommunities(routes, raw) {
   const ids = new Set(routes.flatMap(r => r.residents.map(bot => bot.id)));
@@ -14,6 +36,10 @@ export function restoreCommunities(routes, raw) {
       meetings: r.level && Number.isSafeInteger(old?.meetings) ? Math.max(0, Math.min(old.meetings, 1e8)) : 0,
       bonds: [], households: [],
     };
+    c.festivals = Number.isSafeInteger(old?.festivals) ? Math.max(0, Math.min(old.festivals, c.meetings)) : 0;
+    c.since = Number.isInteger(old?.since) && old.since >= 0 && old.since <= 3 ?
+      Math.min(old.since, c.meetings) : Math.min(3, c.meetings);
+    c.booked = old?.booked === true && c.since >= 2;
     if (!r.level) return;
     if (Array.isArray(old?.bonds)) {
       for (const edge of old.bonds.slice(0, ids.size * local.size)) {
@@ -59,6 +85,8 @@ export function gather(r) {
   if (r.residents.length < 2) return false;
   const c = r.community;
   const ids = r.residents.map(bot => bot.id).sort((a, b) => a - b);
+  const festival = festivalDue(r);
+  const chats = c.pairs && !festival;
   const candidates = [];
   for (const a of ids) {
     for (const b of ids) {
@@ -80,11 +108,13 @@ export function gather(r) {
     edge.points = Math.min(99, edge.points + gain);
     if (edge.points >= household && !mate(c, a) && !mate(c, b)) c.households.push([a, b]);
   }
-  for (const { a, b } of candidates) {
-    if (c.pairs && (paired.has(a) || paired.has(b))) continue;
+  for (const { a, b, together } of candidates) {
+    if (chats && (paired.has(a) || paired.has(b))) continue;
     paired.add(a);
     paired.add(b);
-    connect(a, b, c.pairs ? 2 : 1);
+    const bonus = festival ? 'Host' : chats && together ? 'Loyal' : null;
+    const extra = [a, b].some(id => personality(id).name === bonus);
+    connect(a, b, (chats || festival ? 2 : 1) + Number(extra));
   }
   // An odd guest joins a different conversation each round.
   if (paired.size < ids.length) {
@@ -92,6 +122,11 @@ export function gather(r) {
     const neighbor = [...paired][c.meetings % paired.size];
     connect(Math.min(guest, neighbor), Math.max(guest, neighbor), 1);
   }
+  if (festival) {
+    c.booked = false;
+    c.since = 0;
+    c.festivals = Math.min(1e8, c.festivals + 1);
+  } else c.since = Math.min(3, c.since + 1);
   c.meetings = Math.min(1e8, c.meetings + 1);
   return true;
 }

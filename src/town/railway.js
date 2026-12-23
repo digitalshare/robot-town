@@ -1,4 +1,5 @@
-import { gatheringWeight } from './community.js';
+import { lanterns } from './lanterns.js';
+import { festivalActive, gatheringWeight } from './community.js';
 import { buildDistrict, constructionKey } from './construction.js';
 import * as THREE from 'three';
 import { box, cyl, rbox, MAT, unitBox } from '../materials/palette.js';
@@ -189,12 +190,14 @@ export function createRailway(store, parent) {
           group.add(bot);
           return bot;
         });
-        stations[i] = { group, residents, layout };
+        stations[i] = { group, residents, layout, lights: inside ? lanterns(group, lines[i].x) : null };
       }
       stations[i].group.userData.updateSites?.(r);
       train.update(r);
       freight[i].update(r.supply.transit);
       const gathering = gatheringWeight(r);
+      const festival = festivalActive(r);
+      stations[i].lights?.(festival, r.time);
       stations[i].residents.forEach((bot, j) => {
         const resident = r.residents[j];
         bot.visible = Boolean(resident);
@@ -208,6 +211,7 @@ export function createRailway(store, parent) {
           if (gathering) {
             bot.position.x += (x - 7 + 2 * Math.cos(angle) - bot.position.x) * gathering;
             bot.position.z += 1.25 * Math.sin(angle) * gathering;
+            if (festival) bot.position.y += .12 * gathering * Math.abs(Math.sin(r.time * 4 + angle));
           }
           animateRobot(bot, dt, { moving: room === 'platform', vx: 0, vz: 1 });
           if (selected === resident.id) {
