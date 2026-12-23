@@ -1,3 +1,4 @@
+import { restorePassengers, fare, boardingBlock, advancePassenger, flightTime, roundTrip } from './passengers.js';
 import { incidentActive, restoreEmergency, toggleHazards, respond, hazards, facilities, policies, preparednessState } from './emergencies.js';
 import { restoreCouncil, resolution } from './regionalCouncil.js';
 import { restoreDiplomacy, talksSeconds, termSeconds, disputed, mediationSeconds } from './diplomacy.js';
@@ -43,6 +44,7 @@ export function regionState(raw, missions) {
   });
   restorePopulation(routes, raw);
   restoreCommunities(routes, raw);
+  restorePassengers(routes, raw);
   routes.forEach((r, i) => {
     for (const key of Object.keys(works)) r[key] = !!r.level && raw?.[i]?.[key] === true;
     r.sheltered = raw?.[i]?.sheltered === true;
@@ -294,6 +296,19 @@ export function createRegion(store) {
   function logDispatch(e, donor) {
     store.economy.record(lines[e.site].name + ' · ' + hazards[e.kind].name + ' · Auto response · 2 kits from ' + lines[donor].name);
   }
+  function passengerCheck(from, to, id) {
+    if (store.conflict) return 'Another tab has a newer save.';
+    return boardingBlock(get(), from, to, id) ||
+      (balance().power < autoReserve + fare ? 'Needs ' + (autoReserve + fare) + ' power including reserves.' : null);
+  }
+  function boardPassenger(from, to, id) {
+    const error = passengerCheck(from, to, id);
+    if (error) return error;
+    pay({ power: fare });
+    get()[from].journey = { to, id, elapsed: 0, host: null };
+    save(residentName({ id }) + ' · ' + lines[from].name + ' → ' + lines[to].name + ' · −' + fare + ' power');
+    return null;
+  }
   function evacuate(incident) {
     const routes = get(), e = routes[0].emergency;
     if (store.conflict || !incidentActive(e) || incident !== e.incidents || routes[e.site].sheltered) return;
@@ -319,14 +334,19 @@ export function createRegion(store) {
   }
   let nextCheck = 0;
   function tick(dt) {
-    // An evacuation can end at either the warning or the impact boundary.
     const routes = get(), e = routes[0].emergency;
-    while (dt > 0 && routes[e.site]?.sheltered) {
-      const step = Math.min(dt, e.remaining);
-      advance(step, e.site);
+    while (dt > 0) {
+      const sheltered = routes[e.site]?.sheltered ? e.site : -1;
+      let step = sheltered < 0 ? dt : Math.min(dt, e.remaining);
+      const home = routes.find(r => r.journey);
+      if (home) {
+        const elapsed = home.journey.elapsed;
+        step = Math.min(step, (elapsed < flightTime ? flightTime : roundTrip) - elapsed);
+      }
+      advance(step, sheltered);
+      if (home && advancePassenger(routes, home, step)) save();
       dt -= step;
     }
-    if (dt > 0) advance(dt);
   }
   function advance(dt, sheltered = -1) {
     nextCheck -= dt;
@@ -392,5 +412,5 @@ export function createRegion(store) {
     }
     if (changed) save();
   }
-  return { get, evacuate, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
+  return { get, passengerCheck, boardPassenger, evacuate, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
 }

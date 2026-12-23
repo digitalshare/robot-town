@@ -1,3 +1,4 @@
+import { setupPassengers } from './passengers.js';
 import { setupEmergencies } from './emergencies.js';
 import { affected } from '../town/emergencies.js';
 import { setupAssembly } from './assembly.js';
@@ -16,6 +17,7 @@ export function setupRegion(store, railway, locate) {
   const message = find('message');
   const index = () => select.selectedIndex;
   lines.forEach((_, i) => select.add(new Option('Signal 0' + (i + 1), i)));
+  const renderPassengers = setupPassengers(find, railway, render);
   const renderEmergencies = setupEmergencies(find, railway, store, render);
   const renderAssembly = setupAssembly(find, railway, store, render);
   const network = find('network'), flows = find('flows');
@@ -346,6 +348,7 @@ export function setupRegion(store, railway, locate) {
     if (panel.hidden) return;
     const routes = railway.get();
     const mapped = store.getState().missions.regions;
+    renderPassengers(routes);
     renderEmergencies(routes);
     renderAssembly(routes);
     if (!board.hidden) renderBoard(routes);

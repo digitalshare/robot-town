@@ -81,10 +81,21 @@ export function contacts(routes, id) {
     .sort((x, y) => y.points - x.points || x.id - y.id);
 }
 
+// Store a cross-site introduction with the lower ID, just like local bonds.
+export function introduce(home, destination) {
+  const { id, host } = home.journey;
+  const a = Math.min(id, host), b = Math.max(id, host);
+  const c = (a === id ? home : destination).community;
+  const edge = bond(c, a, b);
+  if (edge) edge.points = Math.min(99, edge.points + 1);
+  else c.bonds.push({ a, b, points: 1 });
+}
+
 export function gather(r) {
-  if (r.residents.length < 2) return false;
+  if (r.sheltered) return false;
   const c = r.community;
-  const ids = r.residents.map(bot => bot.id).sort((a, b) => a - b);
+  const ids = r.residents.map(bot => bot.id).filter(id => id !== r.journey?.id).sort((a, b) => a - b);
+  if (ids.length < 2) return false;
   const festival = festivalDue(r);
   const chats = c.pairs && !festival;
   const candidates = [];
@@ -134,7 +145,7 @@ export function gather(r) {
 // Blend the individual work routes into a meeting around the commons.
 export function gatheringWeight(r) {
   if (r.sheltered) return 0;
-  if (r.residents.length < 2) return 0;
+  if (r.residents.length - Number(!!r.journey) < 2) return 0;
   const distance = Math.abs(r.time - gatheringTime);
   return Math.max(0, Math.min(1, (10 - distance) / 4));
 }

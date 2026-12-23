@@ -138,6 +138,14 @@ Open **Regional infrastructure** for a ranked list of projects. Busy rail lines 
 
 Use **View site** to watch scaffolds, moving hoists and rising walls on the exterior platform. Local expansions, public works and stage upgrades can progress together. Each takes 20 active seconds and uses the same town reserves. At a single site, local expansions check funds first, followed by public works and stage upgrades. Completed projects survive imports. All three permissions start off in older saves and are cleared on import.
 
+## Intercity passenger travel
+
+Develop two settlements and open **Economy → Regions → Passenger network**. Choose the departure site, destination and resident. One shared shuttle carries one passenger at a time. Booking costs 3 power and requires at least 40 power to remain. Select **Follow passenger shuttle** to watch the trip. Press Escape to leave the camera without interrupting travel.
+
+The trip takes 32 simulation seconds, with 12 seconds each way and 8 seconds at the destination. Meeting the local delegate adds one bond point on arrival. Two points make a friendship. A warning or impact at either endpoint blocks booking. If the destination closes before arrival and remains closed when the shuttle arrives, the passenger waits aboard and returns without a visit or bond point.
+
+Travelers keep their housing and employment. They cannot migrate or join home gatherings while away and do not count toward local shelter occupancy. Saving and reloading or importing a town resumes a valid trip without repeating the fare or introduction. Older saves start with an idle shuttle and zero visits.
+
 ## Regional emergencies
 
 Build an outpost, open **Economy → Regions** and choose **Enable emergencies**. The first dust storm warning starts immediately. The Economy button shows the countdown even when the panel is closed. The regional panel names the affected settlement and available responders.
@@ -284,6 +292,8 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
 - `npm run verify:cascade-view` checks a downstream warning, evacuation, dispatch and the history dashboard in Chromium.
 - `npm run verify:preparedness-view` checks station construction, upgrades, policy selection and automatic response in Chromium.
+- `npm run verify:passengers` checks fares, flight timing, bonds, migration, emergencies and save compatibility.
+- `npm run verify:passengers-view` checks booking, itinerary and shuttle camera controls in Chromium.
 - `npm run verify:emergencies` checks hazard rotation, supply timing, stock protection, response permissions and saves.
 - `npm run verify:emergencies-view` checks alerts, camera focus, partner dispatch, the response team and opt-out in Chromium. Add `-- --storm` or `-- --quake` to capture an impact.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.

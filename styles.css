@@ -1368,3 +1368,8 @@ select.object-field__input optgroup {
 .disaster-totals strong { display: block; font-size: 16px; }
 .disaster-totals span { font-size: 11px; color: #adc7d3; }
 .disaster-entry { border-top: 1px solid #345a68; padding: 9px 0 4px; }
+
+#rail-passengers, #rail-travel :is(select, button) { width: 100%; margin-top: 6px; }
+#rail-travel { padding: 10px; margin: 8px 0; border: 1px solid #389c9d; border-radius: 10px; background: #12303d; }
+#rail-booking label { display: block; margin-top: 8px; font-size: 12px; }
+#rail-travel progress { margin-top: 8px; }

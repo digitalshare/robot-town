@@ -37,6 +37,19 @@
         </div>
         <div id="regions" hidden>
           <div class="econ-power"><b>West rail network</b><strong id="rail-total"></strong></div>
+          <button id="rail-passengers" aria-expanded="false" aria-controls="rail-travel">Passenger network</button>
+          <div id="rail-travel" hidden>
+            <p id="rail-itinerary"></p>
+            <div id="rail-booking">
+              <label>From<select id="rail-origin"></select></label>
+              <label>To<select id="rail-destination"></select></label>
+              <label>Passenger<select id="rail-rider"></select></label>
+              <button id="rail-board-passenger"></button>
+            </div>
+            <progress id="rail-flight" aria-label="Round trip progress" hidden></progress>
+            <button id="rail-chase" data-camera="Passenger" hidden>Follow passenger shuttle</button>
+            <p id="rail-visits"></p>
+          </div>
           <div id="rail-emergencies" hidden>
             <b id="rail-hazard"></b>
             <p id="rail-impact"></p>

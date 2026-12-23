@@ -1,4 +1,4 @@
-# Robot Town handoff through Phase 20
+# Robot Town handoff — Phase 21 in progress
 
 Start with [the simulation guide](SIMULATION.md) for controls, economy rules, save behavior, test coverage and Blender export commands. The app runs in a browser with Three.js, Rapier and Web Audio. Generated geometry is tracked. Blender is optional for normal development.
 
@@ -89,3 +89,13 @@ At the warning boundary, `advanceEmergency` checks local and partner surplus aft
 Cascades follow the directed mill links in `src/town/mills.js`. `recover` records the outcome before issuing a secondary warning. A secondary incident cannot propagate. A sheltered settlement keeps residents in place and pauses milling and the resident clock while supply service continues. Split long ticks at the warning and impact boundaries so returning residents resume at the correct time.
 
 **Economy → Regions → Disaster history** summarizes the 12 latest resolved incidents. Run `npm run verify:emergencies` and `npm run verify:cascade-view` to check cascade limits, evacuation, history retention and `shots/disaster-history.png`.
+
+## Phase 21 — Regional transportation, passenger networks and intercity travel
+
+The first milestone adds one shared, manually booked passenger shuttle. Open **Economy → Regions → Passenger network** with two developed settlements. The shuttle travels independently of freight and supply trains.
+
+The home settlement stores `journey` and a cumulative `visits` count. Restore journeys after population IDs are normalized. In `src/town/region.js`, split ticks at arrival and homecoming so `src/town/passengers.js` can check the destination and award a bond once. The passenger retains a home and job. Exclude them from migration, local gatherings, shelter counts and home rendering until return.
+
+`src/ui/passengers.js` handles booking and the itinerary. `src/town/passengerShuttle.js` derives the flight and turn from elapsed simulation time. The fleet camera follows the shuttle until exit or homecoming.
+
+Run `npm run verify:passengers` for simulation and save checks and `npm run verify:passengers-view` for the Chromium flow. The latter captures `shots/passengers.png` and `shots/passenger-flight.png`.

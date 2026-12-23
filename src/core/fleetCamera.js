@@ -21,6 +21,7 @@ export function fleetCamera(robots, controls) {
   for (const button of document.querySelectorAll('[data-camera]')) {
     button.onclick = () => {
       mode = button.dataset.camera;
+      if (mode === 'Passenger') subject = robots.railway.shuttle;
       if (mode === 'Freight') subject = robots.railway.freight[Number(button.dataset.line)];
       if (mode === 'Rail') subject = robots.railway.trains[Number(button.dataset.line)];
       seconds = 0;
@@ -57,10 +58,11 @@ export function fleetCamera(robots, controls) {
     }
     const fleet = robots.traffic;
     const expedition = mode === 'Expedition';
-    const freight = mode === 'Freight';
-    if (freight && !subject?.node.visible) return close();
-    const air = mode === 'Drone' || expedition || freight;
-    const aircraft = freight ? subject : expedition ? robots.expedition.drone : fleet.drone;
+    const passenger = mode === 'Passenger';
+    const regionalFlight = mode === 'Freight' || passenger;
+    if (regionalFlight && !subject?.node.visible) return close();
+    const air = mode === 'Drone' || expedition || regionalFlight;
+    const aircraft = regionalFlight ? subject : expedition ? robots.expedition.drone : fleet.drone;
     // Stay with the same taxi when another passenger boards across town.
     if (first || (air ? subject !== aircraft : !fleet.cars.includes(subject))) {
       subject = air ? aircraft : fleet.cars.find(c => c.kind === mode && c.rider) ??
@@ -69,15 +71,15 @@ export function fleetCamera(robots, controls) {
     }
     const position = subject.node.position;
     const direction = subject.forward;
-    offset.set(direction.z, 0, -direction.x).multiplyScalar(air ? 6 : 2.7);
-    offset.addScaledVector(direction, air ? -12 : -8);
-    offset.y = air ? 7.5 : 5.7;
+    offset.set(direction.z, 0, -direction.x).multiplyScalar(passenger ? 12 : air ? 6 : 2.7);
+    offset.addScaledVector(direction, passenger ? -6 : air ? -12 : -8);
+    offset.y = passenger ? 4 : air ? 7.5 : 5.7;
     const alpha = first ? 1 : 1 - Math.exp(-5 * Math.min(dt, 0.25));
     camera.position.lerp(offset.add(position), alpha);
     target.copy(position).addScaledVector(direction, air ? 2 : 2.1);
     target.y += air ? -1.5 : 0.55;
     camera.lookAt(target);
-    const info = freight ? 'Local freight' : subject.rider?.entity.name ?? (expedition ? 'West range' : air ? 'Air link' : Math.round(subject.battery) + '%');
+    const info = passenger ? 'Passenger shuttle' : regionalFlight ? 'Local freight' : subject.rider?.entity.name ?? (expedition ? 'West range' : air ? 'Air link' : Math.round(subject.battery) + '%');
     exit.textContent = subject.kind + ' · ' + subject.state + ' · ' + info + '   ×';
     first = false;
   }

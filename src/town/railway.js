@@ -1,3 +1,4 @@
+import { passengerShuttle } from './passengerShuttle.js';
 import { emergencyScene } from './emergencyScene.js';
 import { incidentActive } from './emergencies.js';
 import { lanterns } from './lanterns.js';
@@ -122,7 +123,7 @@ function infrastructure(line, route, accent, inside) {
   return group;
 }
 
-function shuttle(line, accent) {
+function freightTrain(line, accent) {
   const node = new THREE.Group();
   node.add(rbox(5, .55, 2.2, MAT.dark, 0, .36, 0, .16));
   node.add(rbox(2.1, 1.85, 2.25, MAT.wallWhite, -1.4, 1.24, 0, .38));
@@ -150,12 +151,14 @@ export function createRailway(store, parent) {
   const region = createRegion(store);
   const root = new THREE.Group();
   parent.add(root);
-  const trains = lines.map((line, i) => shuttle(line, accents[i]));
+  const trains = lines.map((line, i) => freightTrain(line, accents[i]));
   const freight = mills.map(({ to, output }, i) => {
     const drone = freightDrone(lines[i], lines[to], output, accents[i], height);
     root.add(drone.node);
     return drone;
   });
+  const shuttle = passengerShuttle(lines, height);
+  root.add(shuttle.node);
   const stations = [];
   let showEmergency;
   let interior = -1, selected = null;
@@ -169,6 +172,7 @@ export function createRailway(store, parent) {
   }
   function update(dt = 0) {
     marker.visible = false;
+    shuttle.update(region.get());
     const e = region.get()[0].emergency;
     if (incidentActive(e) || e.team) showEmergency ??= emergencyScene(root, lines, height);
     showEmergency?.(e, interior, dt);
@@ -208,8 +212,8 @@ export function createRailway(store, parent) {
       stations[i].lights?.(festival, r.time);
       stations[i].residents.forEach((bot, j) => {
         const resident = r.residents[j];
-        bot.visible = Boolean(resident);
-        if (!resident) return;
+        bot.visible = !!resident && resident.id !== r.journey?.id;
+        if (!bot.visible) return;
         bot.name = residentName(resident);
         const { room, position, action } = routine(r, j);
         const x = lines[i].x;
@@ -240,5 +244,5 @@ export function createRailway(store, parent) {
     });
   }
   update(0);
-  return { ...region, root, update, trains, freight, visit, highlight, get interior() { return interior; } };
+  return { ...region, root, update, trains, freight, shuttle, visit, highlight, get interior() { return interior; } };
 }
