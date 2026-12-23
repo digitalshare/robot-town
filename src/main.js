@@ -665,14 +665,15 @@ function renderRobotVisitPlan() {
 
 robotPovExit.addEventListener('click', exitRobotView);
 
-function locate(x, z, zoom) {
+function locate(x, z, zoom, elevation = 0) {
   if (zoom) {
     camera.zoom = zoom;
     camera.updateProjectionMatrix();
   }
   const dx = x - controls.target.x;
   const dz = z - controls.target.z;
-  controls.target.set(x, 0, z);
+  camera.position.y += elevation - controls.target.y;
+  controls.target.set(x, elevation, z);
   camera.position.x += dx;
   camera.position.z += dz;
   controls.update();

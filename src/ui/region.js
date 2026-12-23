@@ -1,5 +1,7 @@
 import { lines, stages, describe, freightPower, trainPhase, tripTime } from '../town/region.js';
 
+import { census, projects, routine, residentName, lotSeconds, moveInterval } from '../town/population.js';
+
 export function setupRegion(store, railway, locate) {
   const panel = document.querySelector('#regions');
   const find = id => panel.querySelector('#rail-' + id);
@@ -8,12 +10,84 @@ export function setupRegion(store, railway, locate) {
   const index = () => select.selectedIndex;
   lines.forEach((_, i) => select.add(new Option('Signal 0' + (i + 1), i)));
   let chosen = false;
-  select.onchange = () => { chosen = true; message.textContent = ''; render(); };
+  select.onchange = () => {
+    chosen = true;
+    message.textContent = '';
+    if (railway.interior >= 0) find('locate').click();
+    render();
+  };
   find('locate').onclick = () => {
+    railway.visit(-1);
     const line = lines[index()];
     locate(line.x - 3, line.z, 2.4);
+    render();
   };
-  find('home').onclick = () => locate(0, 0, 1);
+  find('home').onclick = () => {
+    railway.visit(-1);
+    locate(0, 0, 1);
+    render();
+  };
+  const visit = find('visit'), picker = find('resident'), shift = find('shift');
+  visit.onclick = () => {
+    if (railway.interior >= 0) return find('locate').click();
+    const line = lines[index()];
+    railway.visit(index());
+    locate(line.x - 9, line.z + 2, Math.min(5, 3.4 * innerWidth / innerHeight), 9.5);
+    render();
+  };
+  picker.onchange = render;
+  shift.onclick = () => {
+    railway.setWorkshop(index(), railway.get()[index()].closed);
+    render();
+  };
+  for (const [key, project] of Object.entries(projects)) {
+    const button = document.createElement('button');
+    button.id = 'rail-' + key;
+    button.onclick = () => {
+      message.textContent = railway.expand(index(), key) || project.name + ' built.';
+      render();
+    };
+    find('projects').append(button);
+  }
+
+  function renderCity(i, r) {
+    const { beds, jobs, count, employed, demand, openings, seeking } = census(r);
+    find('beds').textContent = count + '/' + beds + ' beds occupied';
+    find('jobs').textContent = employed + '/' + jobs + ' jobs filled';
+    const needs = [];
+    if (demand) needs.push('Beds needed: ' + demand);
+    if (seeking) needs.push('Seeking work: ' + seeking);
+    if (openings) needs.push('Next arrival in ' + Math.ceil(moveInterval - r.time % moveInterval) + 's');
+    find('demand').textContent = needs.join(' · ') || (r.workshop && !r.closed ? 'All jobs filled' : 'All workers housed · Add jobs to attract residents');
+    for (const [key, project] of Object.entries(projects)) {
+      const button = find(key);
+      button.hidden = r[key];
+      if (button.hidden) continue;
+      const reason = railway.check(i, key);
+      button.disabled = Boolean(reason);
+      button.textContent = project.name + ' ' + project.effect + ' · ' + describe(project.cost) + (reason ? ' · ' + reason : '');
+    }
+    shift.hidden = !r.workshop;
+    shift.textContent = r.closed ? 'Reopen workshop (+2 jobs)' : 'Close workshop (−2 jobs)';
+    const inside = railway.interior === i;
+    visit.setAttribute('aria-pressed', String(inside));
+    visit.textContent = inside ? 'Leave interior' : 'View interior';
+    find('inside').hidden = !inside;
+    if (!inside) return;
+    const ids = r.residents.map(bot => bot.id).join(',');
+    if (picker.dataset.ids !== ids) {
+      const prior = picker.value;
+      picker.replaceChildren(...r.residents.map(bot => new Option(residentName(bot), bot.id)));
+      if (r.residents.some(bot => String(bot.id) === prior)) picker.value = prior;
+      picker.dataset.ids = ids;
+    }
+    const j = picker.selectedIndex, bot = r.residents[j];
+    railway.highlight(bot.id);
+    const role = j >= jobs ? 'Unassigned' : j === 0 ? 'Operator' : j === 1 ? 'Dispatcher' : 'Technician';
+    const activity = routine(r, j);
+    find('activity').textContent = 'Bay ' + (j + 1) + ' · ' + role + ' · ' + activity.action +
+      ' · ' + activity.room + ' · From ' + lines[bot.origin].name;
+  }
   find('chart').onclick = () => document.querySelector('[data-view=missions]').click();
   build.onclick = () => {
     const result = railway.build(index(), Number(build.dataset.level));
@@ -53,13 +127,14 @@ export function setupRegion(store, railway, locate) {
     find('locked').hidden = mapped[i].mapped;
     find('region').hidden = !mapped[i].mapped;
     if (!mapped[i].mapped) return;
-    find('stage').textContent = line.industry + ' · ' + stage.homes +
-      (stage.homes === 1 ? ' local robot · ' : ' local robots · ') + r.trips + (r.trips === 1 ? ' round trip' : ' round trips');
+    find('stage').textContent = line.industry + ' · ' + r.residents.length +
+      (r.residents.length === 1 ? ' local robot · ' : ' local robots · ') + r.trips + (r.trips === 1 ? ' round trip' : ' round trips');
     find('offer').textContent = describe(line.cost) + ' + ' + freightPower + ' power → ' + describe(line.cargo);
     find('service').hidden = !r.level;
     if (r.level) {
+      renderCity(i, r);
       const inTransit = r.elapsed !== null;
-      const countdown = Math.ceil((1 - r.progress) * stage.seconds);
+      const countdown = Math.ceil((1 - r.progress) * lotSeconds(r, stage.seconds));
       find('stock').textContent = 'Local stock ' + r.stock + '/' + r.level +
         (r.stock < r.level ? ' · Restocks in ' + countdown + 's' : ' · Ready');
       find('progress').value = (r.elapsed ?? 0) / tripTime;
@@ -74,8 +149,9 @@ export function setupRegion(store, railway, locate) {
     find('development').hidden = !next;
     if (next) {
       const reason = railway.check(i, 'build');
-      find('cost').textContent = describe(next.cost) + ' · ' + next.homes + (next.homes === 1 ? ' robot · ' : ' robots · ') +
-        next.seconds + 's per lot' + (reason ? ' · ' + reason : '');
+      const beds = next.homes + (r.housing ? 2 : 0);
+      find('cost').textContent = describe(next.cost) + ' · ' + beds + (beds === 1 ? ' bed · ' : ' beds · ') +
+        next.seconds + 's base per lot' + (reason ? ' · ' + reason : '');
       build.textContent = (r.level ? 'Upgrade to ' : 'Build ') + next.name.toLowerCase();
       build.dataset.level = r.level;
       build.disabled = Boolean(reason);

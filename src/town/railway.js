@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { box, cyl, rbox, MAT, unitBox } from '../materials/palette.js';
-import { createRegion, lines, stages, trainPhase, legTime, tripTime } from './region.js';
+import { createRegion, lines, trainPhase, legTime, tripTime } from './region.js';
+import { census, routine, residentName } from './population.js';
+import { robotMeshFor } from '../interior/robotTypes.js';
+import { animateRobot } from '../interior/robotRig.js';
 import { disposeGroup } from './dispose.js';
 
 const depot = -56, height = 9.5;
 const accents = [MAT.orange, MAT.cyan, MAT.teal];
 
 // Batch fixed architecture by material. Foundations extend below the rolling terrain.
-function infrastructure(line, level, accent) {
+function infrastructure(line, route, accent, inside) {
+  const { level } = route;
   const group = new THREE.Group();
   const batches = new Map();
   function block(material, x, y, z, w, h, d) {
@@ -51,14 +55,50 @@ function infrastructure(line, level, accent) {
     block(accent, cx, h + .1, cz, width + .4, .24, 3.8);
     block(MAT.solar, cx, h + .36, cz, width * .8, .3, 2.6);
   }
-  module(x - 8.5, -3.7, level + 1, 4);
-  if (level >= 2) module(x - 8.5, 3.7, level, 4);
-  if (level >= 3) module(x - 2, 4, 2, 4.5);
-  block(MAT.dark, x - 4.5, 3.2, -4, .22, 6.4, .22);
-  block(accent, x - 4.5, 6.5, -4, .55, .55, .55);
-  for (let i = 0; i < level; i++) {
-    const tank = cyl(.79, .84, 3, MAT.wallGray, 12, x - 2 + i * 2, 1.5, -4.4);
-    group.add(tank, cyl(.88, .88, .36, accent, 12, tank.position.x, 2.65, -4.4));
+  if (inside) {
+    // Open the west wing. Leave the eastern end clear for arriving freight.
+    const { beds, jobs } = census(route);
+    block(MAT.wallWhite, x - 7, .85, -6, 8.7, 1.7, .22);
+    block(MAT.wallWhite, x - 11.2, .85, 0, .22, 1.7, 12);
+    block(accent, x - 7, 1.76, -6, 8.7, .1, .25);
+    for (const side of [-1, 1]) {
+      block(MAT.dark, x - 7, .02, side * 4, 8.4, .04, 3.7);
+      block(accent, x - 7, .06, side * 2.1, 8.4, .04, .09);
+    }
+    for (let j = 0; j < beds; j++) {
+      const cx = x + berth(j);
+      block(MAT.wallGray, cx, .14, -4, 1, .2, 1.5);
+      block(MAT.cyanSoft, cx, .26, -4, .78, .06, 1.2);
+      block(MAT.solar, cx, .8, -5.8, .94, .76, .18);
+      block(accent, cx, .9, -5.68, .6, .1, .08);
+    }
+    for (let j = 0; j < jobs; j++) {
+      const cx = x + berth(j);
+      block(MAT.wallGray, cx, .39, 5, 1, .7, .8);
+      block(MAT.solar, cx, 1, 5.25, .96, .6, .13);
+      block(MAT.screen, cx, 1, 5.17, .78, .4, .05);
+      block(accent, cx, 1.28, 5.33, .7, .06, .04);
+      block(MAT.dark, cx, .77, 4.78, .75, .06, .27);
+      for (const dx of [-.22, 0, .22]) block(MAT.cyanSoft, cx + dx, .81, 4.78, .13, .03, .12);
+    }
+    for (const side of [-1, 1]) {
+      block(MAT.wallGray, x - 10.7, .26, side * 1.5, .65, .5, .65);
+      block(MAT.leaf, x - 10.7, .73, side * 1.5, .71, .54, .71);
+      block(MAT.solar, x - 3.25, .23, side * 1.35, 1.15, .45, .6);
+      block(MAT.teal, x - 3.25, .5, side * 1.35, 1.2, .12, .64);
+    }
+    block(MAT.teal, x - 10.8, .5, 0, .5, 1, 2);
+    block(MAT.screen, x - 10.48, 1.15, 0, .12, .8, 2.4);
+  } else {
+    module(x - 8.5, -3.7, level + 1, 4);
+    if (level >= 2) module(x - 8.5, 3.7, level, 4);
+    if (level >= 3) module(x - 2, 4, 2, 4.5);
+    block(MAT.dark, x - 4.5, 3.2, -4, .22, 6.4, .22);
+    block(accent, x - 4.5, 6.5, -4, .55, .55, .55);
+    for (let i = 0; i < level; i++) {
+      const tank = cyl(.79, .84, 3, MAT.wallGray, 12, x - 2 + i * 2, 1.5, -4.4);
+      group.add(tank, cyl(.88, .88, .36, accent, 12, tank.position.x, 2.65, -4.4));
+    }
   }
   for (const [material, matrices] of batches) {
     const mesh = new THREE.InstancedMesh(unitBox, material, matrices.length);
@@ -91,24 +131,42 @@ function shuttle(line, accent) {
   } };
 }
 
+const berth = slot => -10 + slot * 1.1;
+
 export function createRailway(store, parent) {
   const region = createRegion(store);
   const root = new THREE.Group();
   parent.add(root);
   const trains = lines.map((line, i) => shuttle(line, accents[i]));
   const stations = [];
-  let time = 0;
-  function update(dt) {
-    time += dt;
+  let interior = -1, selected = null;
+  const marker = cyl(.17, 0, .34, MAT.cyanSoft, 4, 0, 0, 0);
+  marker.visible = false;
+  root.add(marker);
+  function highlight(id) { selected = id; }
+  function visit(i) {
+    interior = region.get()[i]?.level ? i : -1;
+    update();
+  }
+  function update(dt = 0) {
+    marker.visible = false;
     region.get().forEach((r, i) => {
       const train = trains[i];
-      if (stations[i]?.level !== r.level) {
+      const inside = interior === i;
+      const { beds, jobs } = census(r);
+      const layout = [r.level, inside, beds, jobs].join('/');
+      if (stations[i]?.layout !== layout) {
         if (stations[i]) disposeGroup(stations[i].group);
-        const group = r.level ? infrastructure(lines[i], r.level, accents[i]) : new THREE.Group();
+        const group = r.level ? infrastructure(lines[i], r, accents[i], inside) : new THREE.Group();
         root.add(group);
         if (r.level) root.add(train.node);
         train.node.visible = Boolean(r.level);
-        const residents = Array.from({ length: stages[r.level].homes }, () => {
+        const residents = Array.from({ length: beds }, () => {
+          if (inside) {
+            const bot = robotMeshFor('unit', ['orange', 'cyan', 'teal'][i], .8);
+            group.add(bot);
+            return bot;
+          }
           const bot = new THREE.Group();
           bot.add(rbox(.8, .7, .7, MAT.wallWhite, 0, .78, 0, .12),
             box(.66, .24, .12, MAT.solar, 0, .85, .34),
@@ -116,16 +174,32 @@ export function createRailway(store, parent) {
           group.add(bot);
           return bot;
         });
-        stations[i] = { group, residents, level: r.level };
+        stations[i] = { group, residents, layout };
       }
       train.update(r);
-      stations[i].residents.forEach((bot, j, all) => {
-        const angle = time * .48 + j * 2 * Math.PI / all.length;
-        bot.position.set(lines[i].x - 4.65 + Math.sin(angle), .06, 3.15 * Math.cos(angle));
-        bot.rotation.y = Math.atan2(Math.cos(angle), -3.15 * Math.sin(angle));
+      stations[i].residents.forEach((bot, j) => {
+        const resident = r.residents[j];
+        bot.visible = Boolean(resident);
+        if (!resident) return;
+        bot.name = residentName(resident);
+        const { room, position, action } = routine(r, j);
+        const x = lines[i].x;
+        if (inside) {
+          bot.position.set(x + berth(j), .06 + .24 * Math.max(0, 1 - position * 9), -4 + position * 7.7);
+          animateRobot(bot, dt, { moving: room === 'platform', vx: 0, vz: 1 });
+          if (selected === resident.id) {
+            marker.visible = true;
+            marker.position.copy(bot.position).add(stations[i].group.position);
+            marker.position.y += 2.1 + .08 * Math.sin(r.time * Math.PI);
+          }
+        } else {
+          bot.visible = room === 'platform' || room === 'commons';
+          bot.position.set(x - 9.8 + j * .96, .06, position * 3 - 1.5);
+        }
+        bot.rotation.y = action === 'Returning' || room === 'home' ? Math.PI : 0;
       });
     });
   }
   update(0);
-  return { ...region, root, update, trains };
+  return { ...region, root, update, trains, visit, highlight, get interior() { return interior; } };
 }

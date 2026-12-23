@@ -1300,3 +1300,14 @@ select.object-field__input optgroup {
 #rail-offer, #regions #rail-message { color: #89f0db; }
 #rail-message:empty, #economy section:has(#regions:not([hidden])) footer { display: none; }
 #rail-progress { margin-bottom: 10px; }
+
+#rail-city {
+  margin: 10px 0;
+  padding: 12px;
+  background: #12303d;
+  border: 1px solid #345a68;
+  border-radius: 12px;
+}
+#rail-city :is(button, select) { width: 100%; }
+#rail-city #rail-projects button, #rail-city #rail-shift { margin-top: 6px; font-size: 12px; }
+#rail-city #rail-activity { color: #89f0db; }
