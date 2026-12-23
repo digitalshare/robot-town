@@ -51,9 +51,27 @@ Each construction adds one lot. **Send train** spends one local lot, 4 power and
 In **Economy → Regions**, develop a mapped site to welcome the first operator. Each site tracks its own beds, filled jobs and housing shortage. Outposts, settlements and trade hubs provide 1, 3 and 5 beds respectively and 1, 2 and 3 base jobs. Completing the second freight round trip adds one permanent job. Each employed resident after the first increases local production speed by 10%. Freight costs and returns stay the same.
 
 - **Dormitory** adds two beds for 30 credits and 3 alloy. **Workshop** adds two jobs for 40 credits, 4 alloy and 1 good. Each can be built once per site. Closing a workshop suspends its jobs. Reopening is free.
-- Every 30 active seconds a site with both a spare bed and an open job welcomes one robot. Job seekers elsewhere in the region move first. If everyone has work, a new resident arrives from the frontier. Check the ledger for arrivals. A resident without work keeps their berth until another site has room.
+- Every 30 active seconds a site with both a spare bed and an open job welcomes one robot. Job seekers elsewhere in the region move first. If no regional worker wants to move, a new resident arrives from the frontier. Check the ledger for arrivals. A resident without work keeps their berth until another site has room.
 - **View interior** opens a live 3D cutaway. Select a WR number to inspect the robot's origin, berth, occupation and activity. Residents take staggered 60-second shifts, moving between charging bays, work consoles and the commons. Use **Leave interior** to restore the buildings or **Town center** to return home.
 - Regional residents never consume town housing, join the crew or vote in council elections. Legacy districts start with one resident per original bed. Identities, workshop status and shift progress survive reloads and transfers. Population changes pause while away.
+
+## Regional supply network
+
+Under **Economy → Regions → Supply network**, use **Auto-send** on each developed link. All three links together keep the mills supplied. Regional transfers run independently of paid trains. Automatic dispatch uses no town resources and earns no freight trips.
+
+| Site | Consumes | Produces | Destination |
+| --- | --- | --- | --- |
+| Copper Ridge | 1 power | 2 alloy | Relay Basin |
+| Relay Basin | 1 alloy | 2 goods | Glass Flats |
+| Glass Flats | 1 good | 2 power | Copper Ridge |
+
+Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A cargo drone carries each shipment for 12 seconds. Choose **Follow cargo drone** on the sending card during flight. The camera returns to the map on delivery or when you press Escape. Saved flights resume from their recorded position. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
+
+**Regional market.** Buy one input for a mill or sell two exports from its warehouse. The buttons show the total town credit cost or payout. Purchases cost more when local supplies run low, population grows or residents miss service. Export prices rise when output is scarce or the next settlement needs supplies. Incoming cargo reserves two slots and counts toward destination supply. An outdated price is rejected and the ledger records completed trades.
+
+**Resident upkeep.** Every 60 active seconds, each resident needs one service kit. Each settlement starts with eight kits. When the stock falls short, the settlement converts one spare input into eight kits, protecting the last input for the mill. A missed service reduces satisfaction by up to 25 points in proportion to unmet demand until the next service check. Supply cards show the stock, next demand, countdown and last shortfall. Buy extra inputs before the next check or enable deliveries upstream.
+
+Six completed batches open a community hall, visible on the south platform, and increase local freight production speed by 15 percentage points. The satisfaction score starts at 40. Available inputs add 25, adequate housing 10, full employment 15 and a hall 10. When no job seekers are available, a supplied district with an open job and bed may attract an employed worker from a district with no inputs or missed service if the destination scores at least 30 points higher. The last operator stays.
 
 ## Watch a shift
 
@@ -122,8 +140,9 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 
 ## Development checks
 
+- `npm run verify:supply` checks supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
-- `npm run verify:city` uses Chromium to check the cutaway controls, workshop and reload.
+- `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.
 - `npm run verify:missions` checks exploration, rescue flights, recruitment, resource rewards, cooldowns, save recovery and automatic dispatch.
 - `npm run verify:audio` uses Chromium to render stereo audio offline and check panning, silence, machine shutdown, footsteps, rain and music.

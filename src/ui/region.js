@@ -1,6 +1,8 @@
 import { lines, stages, describe, freightPower, trainPhase, tripTime } from '../town/region.js';
 
-import { census, projects, routine, residentName, lotSeconds, moveInterval } from '../town/population.js';
+import { mills, dispatchBlock, capacity, batchTime, marketQuote, serviceTime } from '../town/supply.js';
+import { el } from './dom.js';
+import { satisfaction, civicTarget, census, projects, routine, residentName, lotSeconds, moveInterval } from '../town/population.js';
 
 export function setupRegion(store, railway, locate) {
   const panel = document.querySelector('#regions');
@@ -9,6 +11,57 @@ export function setupRegion(store, railway, locate) {
   const message = find('message');
   const index = () => select.selectedIndex;
   lines.forEach((_, i) => select.add(new Option('Signal 0' + (i + 1), i)));
+  const network = find('network'), flows = find('flows');
+  network.onclick = () => {
+    flows.hidden = !flows.hidden;
+    network.setAttribute('aria-expanded', String(!flows.hidden));
+    render();
+  };
+  const cards = mills.map(({ input, output, to }, i) => {
+    const name = el('b'), health = el('strong'), inventory = el('p'), status = el('p');
+    const toggle = el('button', { onclick: () => { railway.toggleSupply(i); render(); } });
+    const follow = el('button', { text: 'Follow cargo drone', dataset: { camera: 'Freight', line: i } });
+    const upkeep = el('p'), feedback = el('p', { 'aria-live': 'polite' });
+    function tradeButton(side) {
+      return el('button', { onclick: event => {
+        const error = railway.tradeLocal(i, side, Number(event.currentTarget.dataset.price));
+        feedback.textContent = error || store.economy.balance().ledger[0];
+        render();
+      } });
+    }
+    const buy = tradeButton('buy'), sell = tradeButton('sell');
+    const body = el('div', {}, inventory, status, toggle, follow, upkeep,
+      el('div', { className: 'mill-market' }, buy, sell), feedback);
+    find('mills').append(el('div', { className: 'mill' },
+      el('div', { className: 'econ-power' }, name, health), body));
+    return (routes, mapped) => {
+      const r = routes[i], s = r.supply;
+      name.textContent = mapped[i].mapped ? lines[i].name : 'Signal 0' + (i + 1);
+      body.hidden = !r.level;
+      health.textContent = r.level ? r.residents.length + ' bots · ' + satisfaction(r) + '% satisfied' : 'Offline';
+      if (!r.level) return;
+      const production = !s.input ? 'Needs ' + input : s.output === capacity ? 'Warehouse full' :
+        'Next batch in ' + Math.ceil(batchTime - s.progress) + 's';
+      inventory.textContent = s.input + '/' + capacity + ' ' + input + ' → ' + s.output + '/' + capacity +
+        ' ' + output + ' · ' + production;
+      status.textContent = (s.batches >= civicTarget ? 'Hall open' : 'Hall ' + s.batches + '/' + civicTarget) +
+        ' · ' + (dispatchBlock(routes, i) || 'Ready');
+      toggle.textContent = (s.enabled ? 'Stop' : 'Auto-send') + ' ' + output + ' → ' +
+        (mapped[to].mapped ? lines[to].name : 'Signal 0' + (to + 1));
+      follow.hidden = !s.transit;
+      const quote = marketQuote(routes, i);
+      buy.dataset.price = quote.buy;
+      sell.dataset.price = quote.sell;
+      buy.textContent = 'Buy 1 ' + input + ' · ' + quote.buy + ' cr';
+      sell.textContent = 'Sell 2 ' + output + ' · ' + quote.sell + ' cr';
+      buy.disabled = store.conflict || !quote.space || store.economy.balance().credits < quote.buy;
+      sell.disabled = store.conflict || s.output < 2;
+      upkeep.textContent = s.kits + ' kits · ' + r.residents.length + ' due in ' + Math.ceil(serviceTime - s.service) +
+        's' + (s.unserved ? ' · Missed service: ' + s.unserved : '');
+      toggle.disabled = store.conflict || (!routes[to].level && !s.enabled);
+      toggle.setAttribute('aria-pressed', String(s.enabled));
+    };
+  });
   let chosen = false;
   select.onchange = () => {
     chosen = true;
@@ -109,6 +162,7 @@ export function setupRegion(store, railway, locate) {
     if (panel.hidden) return;
     const routes = railway.get();
     const mapped = store.getState().missions.regions;
+    if (!flows.hidden) cards.forEach(update => update(routes, mapped));
     if (!chosen) {
       const first = mapped.findIndex(site => site.mapped);
       if (first >= 0) {

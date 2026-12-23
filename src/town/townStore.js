@@ -397,7 +397,10 @@ export function createTownStore(storage = globalThis.localStorage) {
       const next = normalizeState(town);
       // A transferred save cannot grant spending authority on this device.
       next.missions.auto = false;
-      for (const route of next.region) route.auto = false;
+      for (const route of next.region) {
+        route.auto = false;
+        route.supply.enabled = false;
+      }
       next.world.society.permit = null;
       next.world.society.ready = false;
       if (lists.some(key => next[key].length !== town[key].length)) throw new Error('Invalid town data');

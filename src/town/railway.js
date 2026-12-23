@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { box, cyl, rbox, MAT, unitBox } from '../materials/palette.js';
 import { createRegion, lines, trainPhase, legTime, tripTime } from './region.js';
-import { census, routine, residentName } from './population.js';
+import { civicTarget, census, routine, residentName } from './population.js';
 import { robotMeshFor } from '../interior/robotTypes.js';
 import { animateRobot } from '../interior/robotRig.js';
+import { freightDrone } from './freight.js';
+import { mills } from './supply.js';
 import { disposeGroup } from './dispose.js';
 
 const depot = -56, height = 9.5;
@@ -90,6 +92,11 @@ function infrastructure(line, route, accent, inside) {
     block(MAT.teal, x - 10.8, .5, 0, .5, 1, 2);
     block(MAT.screen, x - 10.48, 1.15, 0, .12, .8, 2.4);
   } else {
+    if (route.supply.batches >= civicTarget) {
+      // Solar community hall on the south edge of the platform.
+      module(x + 2, 4.2, 1, 2.1);
+      block(MAT.teal, x + 2, 2.77, 4.2, 1.9, .18, 2.3);
+    }
     module(x - 8.5, -3.7, level + 1, 4);
     if (level >= 2) module(x - 8.5, 3.7, level, 4);
     if (level >= 3) module(x - 2, 4, 2, 4.5);
@@ -138,6 +145,11 @@ export function createRailway(store, parent) {
   const root = new THREE.Group();
   parent.add(root);
   const trains = lines.map((line, i) => shuttle(line, accents[i]));
+  const freight = mills.map(({ to, output }, i) => {
+    const drone = freightDrone(lines[i], lines[to], output, accents[i], height);
+    root.add(drone.node);
+    return drone;
+  });
   const stations = [];
   let interior = -1, selected = null;
   const marker = cyl(.17, 0, .34, MAT.cyanSoft, 4, 0, 0, 0);
@@ -154,7 +166,7 @@ export function createRailway(store, parent) {
       const train = trains[i];
       const inside = interior === i;
       const { beds, jobs } = census(r);
-      const layout = [r.level, inside, beds, jobs].join('/');
+      const layout = [r.level, inside, beds, jobs, r.supply.batches >= civicTarget].join('/');
       if (stations[i]?.layout !== layout) {
         if (stations[i]) disposeGroup(stations[i].group);
         const group = r.level ? infrastructure(lines[i], r, accents[i], inside) : new THREE.Group();
@@ -177,6 +189,7 @@ export function createRailway(store, parent) {
         stations[i] = { group, residents, layout };
       }
       train.update(r);
+      freight[i].update(r.supply.transit);
       stations[i].residents.forEach((bot, j) => {
         const resident = r.residents[j];
         bot.visible = Boolean(resident);
@@ -201,5 +214,5 @@ export function createRailway(store, parent) {
     });
   }
   update(0);
-  return { ...region, root, update, trains, visit, highlight, get interior() { return interior; } };
+  return { ...region, root, update, trains, freight, visit, highlight, get interior() { return interior; } };
 }

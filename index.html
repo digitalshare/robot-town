@@ -37,6 +37,13 @@
         </div>
         <div id="regions" hidden>
           <div class="econ-power"><b>West rail network</b><strong id="rail-total"></strong></div>
+          <button id="rail-network" aria-expanded="false" aria-controls="rail-flows">Supply network</button>
+          <div id="rail-flows" hidden>
+            <p>Each mill turns one input into two exports every 30s. Local transfers take 12s and use no town resources.</p>
+            <p>Trades use town credits. Each resident needs one kit per minute. One spare input makes eight kits.</p>
+            <div id="rail-mills"></div>
+            <p>Complete six batches to open a community hall and add 15% to local freight production speed.</p>
+          </div>
           <select aria-label="Region" id="rail-site"></select>
           <div class="sim-row"><button id="rail-locate">View site</button><button id="rail-home">Town center</button></div>
           <div id="rail-locked">

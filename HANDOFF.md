@@ -23,3 +23,11 @@ Browser saves stay in local storage. Export a town before switching browser prof
 `src/town/population.js` restores regional identities and defines hiring, migration and daily routines. Keep residents separate from recruited town robots. Region ticks and saves run in `region.js`. The railway renders the same records on the platform and in a live cutaway.
 
 Build a workshop at an outpost to see housing demand. Add a dormitory, wait for arrivals and inspect each resident under **View interior**. Close the workshop to release workers and create openings at another site to see them relocate. Check the ledger and reload to verify the moves.
+
+## Phase 16 in progress — Regional economy
+
+The first supply network is in `src/town/supply.js`. Each route stores its own inventory, batch progress, dispatch setting and pending shipment. The Regions dashboard shows the three mills and their links. Local transfers use the saved shipment timer to position animated drones in `src/town/freight.js`. The market uses town credits only on explicit orders. Residents consume service kits every minute. Paid trains to town keep their original costs, trips and camera.
+
+Run `npm run verify:supply` and `npm run verify:city`. To try the production loop, develop all three outposts and enable all three links under **Supply network**. Look for the community hall after six batches.
+
+Select **Follow cargo drone** during a transfer. Check that buying inputs preserves reserved arrival slots. The regional market and follow controls are created in `src/ui/region.js` before fleet camera binding.

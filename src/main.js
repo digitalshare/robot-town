@@ -83,11 +83,12 @@ const townRobots = createTownRobots({
 let weatherBounds = manager.getGrid().bounds;
 frameSun(sun, weatherBounds);
 const cinema = createCinema(renderer);
-const chase = fleetCamera(townRobots, controls);
 const session = startWorld(townStore, weather, townRobots.operations);
 const updateSimulation = setupSimulation(weather, townRobots, cinema.quality);
 const updateEconomy = setupEconomy(townStore, manager, townRobots.operations, locate, session, townRobots.expedition, townRobots.railway);
 
+// Bind the camera controls after the supply cards have created their buttons.
+const chase = fleetCamera(townRobots, controls);
 const sectorChip = document.getElementById('sector-chip');
 const mapChip = document.getElementById('map-chip');
 const tooltip = document.getElementById('tooltip');
