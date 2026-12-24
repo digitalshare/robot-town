@@ -49,13 +49,38 @@ try {
     select.dispatchEvent(new Event('change'));
   });
   assert.equal(await page.locator('#rail-commuting').getAttribute('aria-pressed'), 'true');
+  await page.evaluate(() => {
+    document.querySelector('#rail-dashboard').click();
+    document.querySelector('#rail-buy-shuttle').click();
+    for (const button of [...document.querySelectorAll('#rail-terminals button')].slice(0, 2)) button.click();
+    document.querySelector('#rail-dashboard').scrollIntoView();
+  });
+  assert.match(await page.locator('#rail-frequency').innerText(), /30s/);
+  assert.match(await page.locator('#rail-performance').innerText(), /3 interested \/ 5 seats/);
+  await page.screenshot({ path: 'shots/transport.png' });
+  await page.locator('#rail-dashboard').evaluate(node => node.click());
   await page.locator('#rail-board-passenger').evaluate(node => node.click());
   await page.locator('#rail-passenger-service').evaluate(node => node.click());
   assert.match(await page.locator('#rail-timetable').innerText(), /Copper Ridge → Glass Flats/);
   assert.match(await page.locator('#rail-itinerary').innerText(), /WR-01 · Copper Ridge ↔ Relay Basin/);
+  await page.evaluate(() => {
+    const select = (id, value) => {
+      const node = document.querySelector('#rail-' + id);
+      node.value = value;
+      node.dispatchEvent(new Event('change'));
+    };
+    select('origin', '1');
+    select('destination', '2');
+    document.querySelector('#rail-board-passenger').click();
+    select('active-flight', '1');
+    document.querySelector('#rail-active-flight').scrollIntoView();
+  });
+  assert.equal(await page.locator('#rail-chase').getAttribute('data-craft'), '1');
+  assert.match(await page.locator('#rail-itinerary').innerText(), /Relay Basin ↔ Glass Flats/);
   await page.screenshot({ path: 'shots/passengers.png' });
   await page.locator('#rail-chase').evaluate(node => node.click());
   await page.waitForFunction(() => document.querySelector('#exit-fleet').textContent.includes('Passenger shuttle'), null, { timeout: 60000 });
+  assert.match(await page.locator('#exit-fleet').innerText(), /WR-04/);
   await page.screenshot({ path: 'shots/passenger-flight.png' });
   await page.keyboard.press('Escape');
   await page.locator('#exit-fleet').waitFor({ state: 'hidden' });

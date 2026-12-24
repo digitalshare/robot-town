@@ -1,9 +1,8 @@
 import { jobMatches, startAssignments, restoreWorkers } from './commuting.js';
 import { incidentActive } from './emergencies.js';
 import { introduce, contacts, friendship } from './community.js';
+import { capacity, freeShuttle, interval, restoreTransport, trafficBlock } from './transport.js';
 
-export const seats = 3;
-export const interval = 60;
 export const fare = 3;
 export const flightTime = 12;
 export const visitTime = 8;
@@ -42,22 +41,32 @@ function restoreSchedule(routes, service) {
 export function restorePassengers(routes, raw) {
   routes[0].service = restoreSchedule(routes, raw?.[0]?.service);
   restoreWorkers(routes, raw);
-  let busy = false;
+  restoreTransport(routes, raw);
   routes.forEach((r, i) => {
     const saved = raw?.[i], j = saved?.journey;
     r.visits = r.level && Number.isSafeInteger(saved?.visits) && saved.visits > 0 ? saved.visits : 0;
-    r.journey = null;
-    if (busy || !r.level || !Number.isInteger(j?.to) || j.to === i || !routes[j.to]?.level ||
+    if (!r.level || !Number.isInteger(j?.to) || j.to === i || !routes[j.to]?.level ||
         !Number.isFinite(j.elapsed) ||
         j.elapsed < 0 || j.elapsed >= roundTrip) return;
+    if (trafficBlock(routes, i, j.to)) return;
+    const seats = capacity(routes, i, j.to);
     const savedIds = Array.isArray(j.ids) ? j.ids : [j.id];
     const ids = [...new Set(savedIds.slice(0, seats))].filter(id => r.residents.some(bot => bot.id === id));
     if (!ids.length) return;
     const host = j.elapsed >= flightTime && routes.some(site => site.residents.some(bot => bot.id === j.host)) &&
       !ids.includes(j.host) ? j.host : null;
     const workers = ids.filter(id => Array.isArray(j.workers) && j.workers.slice(0, seats).includes(id));
-    r.journey = { to: j.to, ids, workers, elapsed: j.elapsed, host };
-    busy = true;
+    const craft = Number.isInteger(j.craft) && j.craft >= 0 && j.craft < routes[0].fleet &&
+      !routes.some(site => site.journey?.craft === j.craft) ? j.craft : freeShuttle(routes);
+    const arrived = j.elapsed >= flightTime && (host !== null || j.arrived === true);
+    r.journey = { to: j.to, ids, workers, elapsed: j.elapsed, host, craft, arrived };
+    // Older saves can contain a paid flight predating traffic counters.
+    const stats = r.traffic[j.to];
+    if (!stats.flights) {
+      stats.flights = 1;
+      stats.boarded = ids.length;
+      stats.arrived = arrived ? ids.length : 0;
+    }
   });
 }
 
@@ -95,7 +104,8 @@ export function passengerDemand(routes, { from, to, slot, commute }) {
 export function boardingBlock(routes, from, to, id) {
   if (!validPair(routes, from, to))
     return 'Develop two settlements to open a passenger route.';
-  if (routes.some(r => r.journey)) return 'Shuttle busy';
+  const busy = trafficBlock(routes, from, to);
+  if (busy) return busy;
   if (!routes[from].residents.some(bot => bot.id === id)) return 'Choose a local resident.';
   if (closed(routes, from) || closed(routes, to)) return 'Departures paused during regional emergencies.';
   return null;
@@ -103,7 +113,7 @@ export function boardingBlock(routes, from, to, id) {
 
 export function travelPhase(j) {
   return j.elapsed < flightTime ? 'Outbound' : j.elapsed >= returnAt ? 'Returning' :
-    j.host ? 'Visiting' : 'Holding for return';
+    j.arrived ? 'Visiting' : 'Holding for return';
 }
 
 export function advancePassenger(routes, home, dt) {
@@ -113,10 +123,16 @@ export function advancePassenger(routes, home, dt) {
   if (outbound && j.elapsed >= flightTime - 1e-8) {
     j.elapsed = flightTime;
     if (!closed(routes, j.to)) {
+      j.arrived = true;
       const destination = routes[j.to];
-      j.host = destination.government.leader;
-      for (const id of j.ids) introduce(home, destination, id);
-      home.visits += j.ids.length;
+      const present = id => !destination.journey?.ids.includes(id);
+      const leader = destination.government.leader;
+      j.host = present(leader) ? leader : destination.residents.find(bot => present(bot.id))?.id ?? null;
+      home.traffic[j.to].arrived += j.ids.length;
+      if (j.host) {
+        for (const id of j.ids) introduce(home, destination, id);
+        home.visits += j.ids.length;
+      }
       if (j.workers.length) startAssignments(routes, home, j);
     } else {
       j.workers = [];

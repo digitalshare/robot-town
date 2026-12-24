@@ -1,5 +1,6 @@
 import { jobMatches, reconcileWorkers } from './commuting.js';
-import { timetable, sameRoute, schedule, seats, passengerDemand, validPair, restorePassengers, fare, boardingBlock, advancePassenger, flightTime, roundTrip } from './passengers.js';
+import { capacity, freeShuttle, maxFleet, spacing, upgrades, trafficBlock } from './transport.js';
+import { timetable, sameRoute, schedule, passengerDemand, validPair, restorePassengers, fare, boardingBlock, advancePassenger, flightTime, roundTrip } from './passengers.js';
 import { incidentActive, restoreEmergency, toggleHazards, respond, hazards, facilities, policies, preparednessState } from './emergencies.js';
 import { restoreCouncil, resolution } from './regionalCouncil.js';
 import { restoreDiplomacy, talksSeconds, termSeconds, disputed, mediationSeconds } from './diplomacy.js';
@@ -300,6 +301,33 @@ export function createRegion(store) {
   function logDispatch(e, donor) {
     store.economy.record(lines[e.site].name + ' · ' + hazards[e.kind].name + ' · Auto response · 2 kits from ' + lines[donor].name);
   }
+  function upgradeCheck(key, i) {
+    const routes = get();
+    if (store.conflict) return 'Another tab has a newer save.';
+    if (key === 'shuttle') {
+      if (routes[0].fleet === 1 && routes.some(r => r.journey)) return 'Wait for landing to add arrival pads';
+      if (routes[0].fleet >= maxFleet) return 'Fleet complete';
+      if (routes.filter(r => r.level).length < 2) return 'Develop two settlements';
+    } else if (key === 'terminal' && Number.isInteger(i) && routes[i]?.level) {
+      if (routes[i].expanded) return 'Terminal expanded';
+    } else return 'Invalid transport upgrade';
+    const cost = upgrades[key];
+    if (Object.entries(cost).some(([item, n]) => balance()[item] < n)) return 'Needs ' + describe(cost);
+    return null;
+  }
+  function upgradeTransport(key, i) {
+    const error = upgradeCheck(key, i);
+    if (error) return error;
+    const routes = get();
+    pay(upgrades[key]);
+    if (key === 'shuttle') {
+      routes[0].fleet++;
+      const service = routes[0].service;
+      if (service) service.remaining = Math.min(service.remaining, spacing(routes));
+    } else routes[i].expanded = true;
+    save((key === 'shuttle' ? 'New passenger shuttle' : lines[i].name + ' terminal') + ' · −' + describe(upgrades[key]));
+    return null;
+  }
   function passengerCheck(from, to, id) {
     if (store.conflict) return 'Another tab has a newer save.';
     return boardingBlock(get(), from, to, id) ||
@@ -312,7 +340,10 @@ export function createRegion(store) {
     const error = passengerCheck(from, to, ids[0]);
     if (error) return error;
     pay({ power: fare });
-    get()[from].journey = { to, ids, workers, elapsed: 0, host: null };
+    const home = get()[from];
+    home.journey = { to, ids, workers, elapsed: 0, host: null, arrived: false, craft: freeShuttle(get()) };
+    home.traffic[to].flights++;
+    home.traffic[to].boarded += ids.length;
     save(ids.map(id => residentName({ id })).join(', ') + ' · ' + lines[from].name + ' → ' + lines[to].name + ' · −' + fare + ' power');
     return null;
   }
@@ -327,7 +358,7 @@ export function createRegion(store) {
       if (index >= 0) pairs.splice(index, 1);
       else pairs.push({ from, to, slot: 0 });
     } else return;
-    routes[0].service = schedule(pairs, service?.remaining);
+    routes[0].service = schedule(pairs, service?.remaining ?? spacing(routes));
     save();
   }
   function toggleCommuting(from, to) {
@@ -340,11 +371,20 @@ export function createRegion(store) {
   }
   function scheduledDeparture(service) {
     const { from, to } = service;
-    const ids = passengerDemand(get(), service).slice(0, seats);
+    const routes = get(), stats = routes[from].traffic[to];
+    const demand = passengerDemand(routes, service);
+    const ids = demand.slice(0, capacity(routes, from, to));
     const workers = service.commute ? jobMatches(get(), from, to).filter(id => ids.includes(id)) : [];
     // Every slot rotates, including skips. Keep each pair's demand cycle independent.
-    get()[0].service = schedule([...service.queue, { from: to, to: from, commute: service.commute, slot: (service.slot + 1) % 12 }]);
-    if (!ids.length || depart(from, to, ids, workers)) save();
+    get()[0].service = schedule([...service.queue, { from: to, to: from, commute: service.commute, slot: (service.slot + 1) % 12 }], spacing(routes));
+    if (!ids.length || passengerCheck(from, to, ids[0])) {
+      stats.skipped++;
+      if (ids.length && trafficBlock(routes, from, to)) stats.blocked++;
+      save();
+      return;
+    }
+    stats.overflow += demand.length - ids.length;
+    depart(from, to, ids, workers);
   }
   function evacuate(incident) {
     const routes = get(), e = routes[0].emergency;
@@ -380,15 +420,22 @@ export function createRegion(store) {
       for (const r of routes) {
         for (const job of r.commuters) step = Math.min(step, job.remaining);
       }
-      const home = routes.find(r => r.journey);
-      if (home) {
+      for (const home of routes) {
+        if (!home.journey) continue;
         const elapsed = home.journey.elapsed;
         step = Math.min(step, (elapsed < flightTime ? flightTime : roundTrip) - elapsed);
       }
       const changed = advance(step, sheltered);
       const expiring = routes.some(r => r.commuters.some(job => job.remaining <= step + 1e-8));
       if (routes.some(r => r.commuters.length)) reconcileWorkers(routes, step);
-      const landed = home && advancePassenger(routes, home, step);
+      let landed = false;
+      // Resolve homecomings before selecting hosts for simultaneous arrivals.
+      for (const home of routes) {
+        if (home.journey?.elapsed >= flightTime && advancePassenger(routes, home, step)) landed = true;
+      }
+      for (const home of routes) {
+        if (home.journey?.elapsed < flightTime && advancePassenger(routes, home, step)) landed = true;
+      }
       if (service) service.remaining -= step;
       // Persist the timetable and passenger movement at the same instant.
       if (service && service.remaining <= 1e-8) scheduledDeparture(service);
@@ -460,5 +507,5 @@ export function createRegion(store) {
     }
     return changed;
   }
-  return { get, toggleCommuting, toggleService, passengerCheck, boardPassenger, evacuate, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
+  return { get, upgradeCheck, upgradeTransport, toggleCommuting, toggleService, passengerCheck, boardPassenger, evacuate, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
 }

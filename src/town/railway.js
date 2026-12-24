@@ -1,5 +1,6 @@
-import { passengerTerminal, deck, gateX, waitingZ } from './passengerTerminal.js';
-import { passengerDemand, seats } from './passengers.js';
+import { passengerTerminal, arrivalOffset, deck, gateX, waitingZ } from './passengerTerminal.js';
+import { capacity } from './transport.js';
+import { passengerDemand } from './passengers.js';
 import { passengerShuttle } from './passengerShuttle.js';
 import { emergencyScene } from './emergencyScene.js';
 import { incidentActive } from './emergencies.js';
@@ -20,7 +21,7 @@ const depot = -56, height = 9.5;
 const accents = [MAT.orange, MAT.cyan, MAT.teal];
 
 // Batch fixed architecture by material. Foundations extend below the rolling terrain.
-function infrastructure(line, route, accent, inside) {
+function infrastructure(line, route, accent, inside, arrivals) {
   const { level } = route;
   const group = new THREE.Group();
   const batches = new Map();
@@ -115,7 +116,8 @@ function infrastructure(line, route, accent, inside) {
       group.add(tank, cyl(.88, .88, .36, accent, 12, tank.position.x, 2.65, -4.4));
     }
   }
-  passengerTerminal(block, x, accent);
+  passengerTerminal(block, x, accent, route.expanded);
+  if (arrivals) passengerTerminal(block, x + arrivalOffset, MAT.teal, route.expanded, true);
   if (!inside) group.userData.updateSites = buildDistrict(group, x, route, block);
   for (const [material, matrices] of batches) {
     const mesh = new THREE.InstancedMesh(unitBox, material, matrices.length);
@@ -160,8 +162,7 @@ export function createRailway(store, parent) {
     root.add(drone.node);
     return drone;
   });
-  const shuttle = passengerShuttle(lines, height);
-  root.add(shuttle.node);
+  const shuttles = [];
   const stations = [];
   let showEmergency;
   let interior = -1, selected = null;
@@ -176,11 +177,16 @@ export function createRailway(store, parent) {
   function update(dt = 0) {
     marker.visible = false;
     const routes = region.get(), service = routes[0].service;
-    shuttle.update(routes, dt);
+    while (shuttles.length < routes[0].fleet) {
+      const craft = passengerShuttle(lines, height, shuttles.length);
+      shuttles.push(craft);
+      root.add(craft.node);
+    }
+    for (const craft of shuttles) craft.update(routes, dt);
     let waiting = [];
     if (service && service.remaining <= 8) {
       const ids = passengerDemand(routes, service);
-      if (ids.length && !region.passengerCheck(service.from, service.to, ids[0])) waiting = ids.slice(0, seats);
+      if (ids.length && !region.passengerCheck(service.from, service.to, ids[0])) waiting = ids.slice(0, capacity(routes, service.from, service.to));
     }
     const e = region.get()[0].emergency;
     if (incidentActive(e) || e.team) showEmergency ??= emergencyScene(root, lines, height);
@@ -189,10 +195,11 @@ export function createRailway(store, parent) {
       const train = trains[i];
       const inside = interior === i;
       const { beds, jobs } = census(r);
-      const layout = [r.level, inside, beds, jobs, constructionKey(r), r.supply.batches >= civicTarget].join('/');
+      const arrivals = routes[0].fleet > 1;
+      const layout = [r.level, arrivals, r.expanded, inside, beds, jobs, constructionKey(r), r.supply.batches >= civicTarget].join('/');
       if (stations[i]?.layout !== layout) {
         if (stations[i]) disposeGroup(stations[i].group);
-        const group = r.level ? infrastructure(lines[i], r, accents[i], inside) : new THREE.Group();
+        const group = r.level ? infrastructure(lines[i], r, accents[i], inside, arrivals) : new THREE.Group();
         root.add(group);
         if (r.level) root.add(train.node);
         train.node.visible = Boolean(r.level);
@@ -260,5 +267,5 @@ export function createRailway(store, parent) {
     });
   }
   update(0);
-  return { ...region, root, update, trains, freight, shuttle, visit, highlight, get interior() { return interior; } };
+  return { ...region, root, update, trains, freight, shuttles, get shuttle() { return shuttles[0]; }, visit, highlight, get interior() { return interior; } };
 }

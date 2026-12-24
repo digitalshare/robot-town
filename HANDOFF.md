@@ -117,3 +117,11 @@ The first pair in `routes[0].service` owns the next departure. Its `queue` conta
 A scheduled pair may opt into commuter priority in both directions. `src/town/commuting.js` matches local job seekers to positions beyond the destination’s bed capacity. A successful arrival starts a 120-second assignment. The home settlement owns `commuters`. Rebuild `incoming` from validated assignments so the same worker never fills two jobs. The regional tick splits at expiry, before processing any renewal arriving at the same instant.
 
 Older schedules default to social trips. An in-flight `journey.workers` list is restricted to the paid manifest. Imports preserve paid trips and active assignments while clearing future dispatch permissions. Run `npm run verify:commuting` and `npm run verify:passengers-view`. The latter captures `shots/commuting.png`.
+
+### Fleet upgrades and transport dashboard
+
+Open **Economy → Regions → Passenger network → Transport dashboard**. `src/town/transport.js` defines upgrade costs, seat limits, slot spacing and gate reservations. The first route stores fleet size. Each developed site stores its terminal expansion and directional traffic totals. Rebuild the fleet from paid journeys and validate craft IDs during restore. The dashboard sums both directions and previews demand for each scheduled pair’s next direction.
+
+Each home can have one paid journey. Each destination reserves one arrival pad per active trip. Resolve returning travelers before selecting hosts for simultaneous arrivals. The camera follows the selected craft. The second shuttle adds a separate arrivals concourse at every developed site, so buy it between flights.
+
+Run `npm run verify:shuttle-fleet` for purchases, capacity, simultaneous flights, gate conflicts and reloads. `npm run verify:passengers-view` covers the dashboard and camera selection and captures `shots/transport.png`.

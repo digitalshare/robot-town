@@ -21,7 +21,7 @@ export function fleetCamera(robots, controls) {
   for (const button of document.querySelectorAll('[data-camera]')) {
     button.onclick = () => {
       mode = button.dataset.camera;
-      if (mode === 'Passenger') subject = robots.railway.shuttle;
+      if (mode === 'Passenger') subject = robots.railway.shuttles[Number(button.dataset.craft)];
       if (mode === 'Freight') subject = robots.railway.freight[Number(button.dataset.line)];
       if (mode === 'Rail') subject = robots.railway.trains[Number(button.dataset.line)];
       seconds = 0;

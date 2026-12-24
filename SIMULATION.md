@@ -142,7 +142,7 @@ Use **View site** to watch scaffolds, moving hoists and rising walls on the exte
 
 Develop two settlements and open **Economy → Regions → Passenger network**. Choose the departure site, destination and resident. Manual bookings send one resident on the shared shuttle. Booking costs 3 power and requires at least 40 power to remain. Select **Follow passenger shuttle** to watch the trip. Press Escape to leave the camera without interrupting travel.
 
-Choose **Schedule selected route** to let residents travel automatically. Repeat for each pair of developed settlements, up to three routes. The shared shuttle offers one departure every 60 simulation seconds. Routes take turns and each reverses direction after its slot, even if skipped. With all three routes active, each pair gets a slot every 180 seconds. Each scheduled round trip carries up to three residents for 3 power total. The timetable shows current interest. The shuttle skips a departure at no cost if nobody wants to go, a manual trip is in progress, either site is closed or the reserve would be breached.
+Choose **Schedule selected route** to let residents travel automatically. Repeat for each pair of developed settlements, up to three routes. The starting fleet offers one departure every 60 simulation seconds. Routes take turns and each reverses direction after its slot, even if skipped. With all three routes active and one shuttle, each pair gets a slot every 180 seconds. Each scheduled round trip initially carries up to three residents for 3 power total. The timetable shows current interest. The shuttle skips a departure at no cost if nobody wants to go, no shuttle or gate is available, either site is closed or the reserve would be breached.
 
 Residents with the weakest ties to the destination delegate get seats first. Residents seek introductions and friendships on every departure from home. Friends request a visit every second opportunity, then every third once they have five bond points. At 99 points they stop requesting visits. Each rider who meets the delegate counts as one completed visit.
 
@@ -154,11 +154,19 @@ The trip takes 32 simulation seconds, including two seconds to board, ten second
 
 Travelers keep their housing and employment. They cannot migrate or join home gatherings while away and do not count toward local shelter occupancy. Saving and reloading or importing a town resumes a valid trip without repeating the fare or introduction. Older saves start with an idle shuttle and zero visits.
 
+### Transport dashboard
+
+Open **Passenger network → Transport dashboard** to buy upgrades and check demand. Each extra shuttle costs 60 credits, 6 alloy and 2 goods. Buy the second between trips to install separate arrival pads. Two shuttles offer a departure every 30 seconds and three offer one every 20 seconds. This also increases potential automatic power spending. Each trip still costs 3 power and preserves the 40-power reserve.
+
+Expand a terminal for 30 credits and 3 alloy. Expand both ends of a route to increase scheduled capacity from three to five. Manual bookings still send one resident. Each settlement can originate one active trip and receive one other trip at a time. Both gates remain reserved until the round trip ends. Select an active flight to see its passengers or follow its shuttle. If the destination delegate is traveling, a resident present at the site hosts the visitors. An empty site grants no introduction.
+
+Route cards show interest for the next scheduled direction. Lifetime totals combine both directions. Flights and boarded passengers count at departure. Arrivals count people who reach an open destination. Left behind counts excess requests on scheduled flights that departed. Skips count unused slots, with busy shuttles or gates shown separately when there was demand. Older saves begin with one shuttle, standard terminals and no historical traffic data. Paid trips resume and imports retain purchased hardware.
+
 ### Intercity commuting
 
 Schedule a route, then turn on **Commuter priority** in **Economy → Regions → Passenger network**. The switch applies to both directions of that pair. Check the outbound and inbound job matches. A settlement with job seekers can supply workers to a partner with more jobs than beds. Local residents and new local hires keep first claim on positions.
 
-The three seats go first to workers renewing assignments, then to new matches, then to social visitors. The normal fare and reserve apply. Manual trips remain social. Arriving commuters meet the delegate and start a 120-second assignment if the job is still available. A closed destination cannot start or renew an assignment.
+Seats go first to workers renewing assignments, then to new matches, then to social visitors. The normal fare and reserve apply. Manual trips remain social. Arriving commuters meet the delegate and start a 120-second assignment if the job is still available. A closed destination cannot start or renew an assignment.
 
 The passenger panel lists active workers, destinations and remaining time. Commuters keep their original beds and cannot migrate during the assignment. Each fills one job at the destination and contributes the normal 10 percentage points of production speed there. The home settlement counts them as employed elsewhere. New local jobs, new housing at the destination or workshop closures can end an assignment early.
 
@@ -310,6 +318,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
 - `npm run verify:cascade-view` checks a downstream warning, evacuation, dispatch and the history dashboard in Chromium.
 - `npm run verify:preparedness-view` checks station construction, upgrades, policy selection and automatic response in Chromium.
+- `npm run verify:shuttle-fleet` checks transport purchases, capacity, concurrent flights, gate reservations, statistics and saves.
 - `npm run verify:commuting` checks job matching, capacity, production, renewal, expiry, closures and saves.
 - `npm run verify:passengers` checks schedules, demand, capacity, fares, flight timing, bonds, migration, emergencies and save compatibility.
 - `npm run verify:passengers-view` checks booking, itinerary and shuttle camera controls in Chromium.
