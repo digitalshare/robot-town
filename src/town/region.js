@@ -1,4 +1,4 @@
-import { restorePassengers, fare, boardingBlock, advancePassenger, flightTime, roundTrip } from './passengers.js';
+import { interval, seats, passengerDemand, validPair, restorePassengers, fare, boardingBlock, advancePassenger, flightTime, roundTrip } from './passengers.js';
 import { incidentActive, restoreEmergency, toggleHazards, respond, hazards, facilities, policies, preparednessState } from './emergencies.js';
 import { restoreCouncil, resolution } from './regionalCouncil.js';
 import { restoreDiplomacy, talksSeconds, termSeconds, disputed, mediationSeconds } from './diplomacy.js';
@@ -302,12 +302,32 @@ export function createRegion(store) {
       (balance().power < autoReserve + fare ? 'Needs ' + (autoReserve + fare) + ' power including reserves.' : null);
   }
   function boardPassenger(from, to, id) {
-    const error = passengerCheck(from, to, id);
+    return depart(from, to, [id]);
+  }
+  function depart(from, to, ids) {
+    const error = passengerCheck(from, to, ids[0]);
     if (error) return error;
     pay({ power: fare });
-    get()[from].journey = { to, id, elapsed: 0, host: null };
-    save(residentName({ id }) + ' · ' + lines[from].name + ' → ' + lines[to].name + ' · −' + fare + ' power');
+    get()[from].journey = { to, ids, elapsed: 0, host: null };
+    save(ids.map(id => residentName({ id })).join(', ') + ' · ' + lines[from].name + ' → ' + lines[to].name + ' · −' + fare + ' power');
     return null;
+  }
+  function toggleService(from, to) {
+    const routes = get();
+    if (store.conflict) return;
+    if (routes[0].service) routes[0].service = null;
+    else if (validPair(routes, from, to)) routes[0].service = { from, to, remaining: interval, slot: 0 };
+    else return;
+    save();
+  }
+  function scheduledDeparture(service) {
+    const { from, to } = service;
+    const ids = passengerDemand(get(), service).slice(0, seats);
+    service.slot = (service.slot + 1) % 12;
+    service.remaining = interval;
+    service.from = to;
+    service.to = from;
+    if (!ids.length || depart(from, to, ids)) save();
   }
   function evacuate(incident) {
     const routes = get(), e = routes[0].emergency;
@@ -338,13 +358,19 @@ export function createRegion(store) {
     while (dt > 0) {
       const sheltered = routes[e.site]?.sheltered ? e.site : -1;
       let step = sheltered < 0 ? dt : Math.min(dt, e.remaining);
+      const service = routes[0].service;
+      if (service) step = Math.min(step, service.remaining);
       const home = routes.find(r => r.journey);
       if (home) {
         const elapsed = home.journey.elapsed;
         step = Math.min(step, (elapsed < flightTime ? flightTime : roundTrip) - elapsed);
       }
-      advance(step, sheltered);
-      if (home && advancePassenger(routes, home, step)) save();
+      const changed = advance(step, sheltered);
+      const landed = home && advancePassenger(routes, home, step);
+      if (service) service.remaining -= step;
+      // Persist the timetable and passenger movement at the same instant.
+      if (service && service.remaining <= 1e-8) scheduledDeparture(service);
+      else if (changed || landed) save();
       dt -= step;
     }
   }
@@ -410,7 +436,7 @@ export function createRegion(store) {
         if (r.level && !store.conflict) develop(i, r, dt, newlyEligible?.[i] ?? dt);
       }
     }
-    if (changed) save();
+    return changed;
   }
-  return { get, passengerCheck, boardPassenger, evacuate, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
+  return { get, toggleService, passengerCheck, boardPassenger, evacuate, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
 }

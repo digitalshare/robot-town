@@ -113,7 +113,7 @@ export function setupEmergencies(find, railway, store, render) {
       evacuate.dataset.incident = e.incidents;
       evacuate.disabled = store.conflict;
       const origin = e.source !== null ? 'Cascade from ' + lines[e.source].name + '. ' : '';
-      risk.textContent = origin + (r.sheltered ? r.residents.length - Number(!!r.journey) + ' sheltered · Mill paused until all-clear.' :
+      risk.textContent = origin + (r.sheltered ? r.residents.length - (r.journey?.ids.length ?? 0) + ' sheltered · Mill paused until all-clear.' :
         (next !== null ? 'Cascade risk at ' + lines[next].name + '. ' : '') +
         'Evacuation pauses the mill and resident activity until all-clear and prevents spread.');
     }

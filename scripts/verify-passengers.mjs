@@ -99,3 +99,81 @@ start({ level: 1, journey: { to: 1, id: 1, elapsed: 1 } },
 assert.ok(site(0).journey);
 assert.equal(site(1).journey, null);
 console.log('PASS boarding, reserve, reload, import, 3D flight, social visits, migration, emergency closure and invalid saves');
+
+// A legacy paid trip resumes as a single occupied seat.
+start({ level: 1, journey: { to: 1, id: 1, elapsed: 6 } }, small);
+assert.deepEqual(site(0).journey.ids, [1]);
+assert.equal(site(0).service, null);
+const city = { level: 2, trips: 2 };
+start(city, small);
+rail.toggleService(0, 0);
+assert.equal(site(0).service, null);
+rail.toggleService(0, 1);
+rail.tick(59);
+town.save();
+reload();
+assert.equal(site(0).service.remaining, 1);
+const before = power();
+rail.tick(1);
+assert.equal(power(), before - 3);
+assert.deepEqual(site(0).journey.ids, [1, 2, 3]);
+rail.update();
+assert.match(rail.shuttle.kind, /WR-01, WR-02, WR-03/);
+assert.equal(gather(site(0)), false);
+for (let i = 0; i < 3; i++) assert.equal(routine(site(0), i).room, 'shuttle');
+rail.tick(12);
+reload();
+assert.equal(site(0).visits, 3);
+for (const id of [1, 2, 3]) assert.ok(contacts(rail.get(), id).some(edge => edge.id === 4 && edge.points === 1));
+rail.tick(48);
+assert.deepEqual(site(1).journey.ids, [4]);
+assert.equal(power(), before - 6);
+town.prepareImport(town.exportTown())();
+reload();
+assert.equal(site(0).service, null);
+assert.deepEqual(site(1).journey.ids, [4]);
+rail.tick(60);
+assert.equal(power(), before - 6);
+
+start(city, small);
+rail.toggleService(0, 1);
+town.economy.balance().power = 42;
+rail.tick(60);
+assert.equal(site(0).journey, null);
+assert.equal(power(), 42);
+town.economy.balance().power = 50;
+rail.tick(55);
+rail.boardPassenger(0, 1, 1);
+rail.tick(5);
+assert.equal(site(0).journey.elapsed, 5);
+assert.equal(power(), 47);
+rail.toggleService();
+rail.tick(120);
+assert.equal(power(), 47);
+
+start({ level: 3, trips: 3, workshop: true }, small);
+rail.toggleService(0, 1);
+rail.tick(60);
+assert.equal(site(0).journey.ids.length, 3);
+rail.tick(120);
+assert.deepEqual(site(0).journey.ids.slice(0, 2), [4, 5]);
+// A closure skips this departure without cancelling the reverse service.
+start(city, small);
+rail.toggleService(1, 0);
+rail.tick(55);
+rail.toggleEmergencies();
+rail.tick(5);
+assert.equal(site(1).journey, null);
+assert.equal(site(0).service.from, 0);
+assert.equal(power(), 110);
+
+// An established friend skips this slot, then requests the next visit.
+start({ level: 1, community: { bonds: [{ a: 1, b: 2, points: 2 }] } }, small);
+rail.toggleService(0, 1);
+rail.tick(60);
+assert.equal(site(0).journey, null);
+assert.equal(power(), 110);
+rail.tick(120);
+assert.deepEqual(site(0).journey.ids, [1]);
+assert.equal(power(), 104);
+console.log('PASS scheduled service, capacity, demand, automatic fares, skips, legacy journeys and import permissions');

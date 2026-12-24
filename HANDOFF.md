@@ -99,3 +99,9 @@ The home settlement stores `journey` and a cumulative `visits` count. Restore jo
 `src/ui/passengers.js` handles booking and the itinerary. `src/town/passengerShuttle.js` derives the flight and turn from elapsed simulation time. The fleet camera follows the shuttle until exit or homecoming.
 
 Run `npm run verify:passengers` for simulation and save checks and `npm run verify:passengers-view` for the Chromium flow. The latter captures `shots/passengers.png` and `shots/passenger-flight.png`.
+
+### Scheduled passenger service
+
+The shared shuttle now has three seats for automatic trips. The player selects one pair of settlements. Each departure reverses the next origin and destination, even when skipped. The network timetable lives in `routes[0].service`. Its 12 slots cover both directions over six rounds so the two- and three-round friendship intervals repeat consistently. `passengerDemand` ranks residents at dispatch. The UI previews the current demand.
+
+Restore legacy `journey.id` as a one-element `journey.ids` list. Count arrivals per rider and charge power once per departure. Advance the timetable before persisting a landing. Imports clear the schedule and retain the paid passenger list. The browser check also captures `shots/passenger-service.png`.

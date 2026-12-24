@@ -78,7 +78,7 @@ export function settle(routes, i, sheltered = -1) {
     const locals = new Set(other.residents.map(bot => bot.id));
     for (let j = other.residents.length - 1; j >= (seeking ? employed : 1); j--) {
       const { id } = other.residents[j];
-      if (other.journey?.id === id) continue;
+      if (other.journey?.ids.includes(id)) continue;
       const ties = contacts(routes, id);
       const friend = ties.find(edge => destination.has(edge.id));
       const home = ties.find(edge => locals.has(edge.id))?.points || 0;
@@ -108,7 +108,7 @@ export function residentName(bot) {
 // Each bot follows a staggered loop between its berth, shift and the concourse.
 // Both the platform and interior use this same saved simulation clock.
 export function routine(r, slot) {
-  if (r.journey && r.journey.id === r.residents[slot].id) return { room: 'shuttle', action: 'Intercity visit', position: 0 };
+  if (r.journey?.ids.includes(r.residents[slot].id)) return { room: 'shuttle', action: 'Intercity visit', position: 0 };
   if (r.sheltered) return { room: 'home', action: 'Sheltering', position: 0 };
   const weight = gatheringWeight(r);
   const task = shift(r, slot);

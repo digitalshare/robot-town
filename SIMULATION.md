@@ -140,7 +140,13 @@ Use **View site** to watch scaffolds, moving hoists and rising walls on the exte
 
 ## Intercity passenger travel
 
-Develop two settlements and open **Economy → Regions → Passenger network**. Choose the departure site, destination and resident. One shared shuttle carries one passenger at a time. Booking costs 3 power and requires at least 40 power to remain. Select **Follow passenger shuttle** to watch the trip. Press Escape to leave the camera without interrupting travel.
+Develop two settlements and open **Economy → Regions → Passenger network**. Choose the departure site, destination and resident. Manual bookings send one resident on the shared shuttle. Booking costs 3 power and requires at least 40 power to remain. Select **Follow passenger shuttle** to watch the trip. Press Escape to leave the camera without interrupting travel.
+
+Choose **Schedule selected route** to let residents travel automatically. One route can run at a time. The first flight leaves after 60 simulation seconds. Departures then alternate directions every 60 seconds. Each scheduled round trip carries up to three residents for 3 power total. The timetable shows current interest. The shuttle skips a departure at no cost if nobody wants to go, a manual trip is in progress, either site is closed or the reserve would be breached.
+
+Residents with the weakest ties to the destination delegate get seats first. Residents seek introductions and friendships on every departure from home. Friends request a visit every second opportunity, then every third once they have five bond points. At 99 points they stop requesting visits. Each rider who meets the delegate counts as one completed visit.
+
+**Stop scheduled service** leaves paid trips in progress. Local saves keep the route and countdown. Imported towns need a new opt-in for scheduled spending.
 
 The trip takes 32 simulation seconds, with 12 seconds each way and 8 seconds at the destination. Meeting the local delegate adds one bond point on arrival. Two points make a friendship. A warning or impact at either endpoint blocks booking. If the destination closes before arrival and remains closed when the shuttle arrives, the passenger waits aboard and returns without a visit or bond point.
 
@@ -292,7 +298,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
 - `npm run verify:cascade-view` checks a downstream warning, evacuation, dispatch and the history dashboard in Chromium.
 - `npm run verify:preparedness-view` checks station construction, upgrades, policy selection and automatic response in Chromium.
-- `npm run verify:passengers` checks fares, flight timing, bonds, migration, emergencies and save compatibility.
+- `npm run verify:passengers` checks schedules, demand, capacity, fares, flight timing, bonds, migration, emergencies and save compatibility.
 - `npm run verify:passengers-view` checks booking, itinerary and shuttle camera controls in Chromium.
 - `npm run verify:emergencies` checks hazard rotation, supply timing, stock protection, response permissions and saves.
 - `npm run verify:emergencies-view` checks alerts, camera focus, partner dispatch, the response team and opt-out in Chromium. Add `-- --storm` or `-- --quake` to capture an impact.

@@ -212,7 +212,7 @@ export function createRailway(store, parent) {
       stations[i].lights?.(festival, r.time);
       stations[i].residents.forEach((bot, j) => {
         const resident = r.residents[j];
-        bot.visible = !!resident && resident.id !== r.journey?.id;
+        bot.visible = !!resident && !r.journey?.ids.includes(resident.id);
         if (!bot.visible) return;
         bot.name = residentName(resident);
         const { room, position, action } = routine(r, j);

@@ -1,6 +1,6 @@
 import { lines, autoReserve } from '../town/region.js';
 import { residentName } from '../town/population.js';
-import { fare, roundTrip, travelPhase } from '../town/passengers.js';
+import { seats, passengerDemand, interval, fare, roundTrip, travelPhase } from '../town/passengers.js';
 
 function options(select, entries) {
   const keys = entries.map(([key]) => key).join(',');
@@ -15,6 +15,11 @@ export function setupPassengers(find, railway, render) {
   const toggle = find('passengers'), panel = find('travel'), info = find('itinerary');
   const origin = find('origin'), destination = find('destination'), rider = find('rider');
   const board = find('board-passenger'), bar = find('flight');
+  const serviceButton = find('passenger-service'), timetable = find('timetable');
+  serviceButton.onclick = () => {
+    railway.toggleService(Number(origin.value), Number(destination.value));
+    render();
+  };
   bar.max = roundTrip;
   toggle.onclick = () => {
     panel.hidden = !panel.hidden;
@@ -29,17 +34,30 @@ export function setupPassengers(find, railway, render) {
   return routes => {
     const from = routes.findIndex(r => r.journey);
     const trip = routes[from]?.journey;
-    toggle.textContent = 'Passenger network' + (trip ? ' · ' + travelPhase(trip) : '');
+    const service = routes[0].service;
+    toggle.textContent = 'Passenger network' + (trip ? ' · ' + travelPhase(trip) : service ? ' · Scheduled' : '');
     if (panel.hidden) return;
     const sites = routes.flatMap((r, i) => r.level ? [[i, lines[i].name]] : []);
     find('booking').hidden = !!trip || sites.length < 2;
     bar.hidden = find('chase').hidden = !trip;
     const count = routes.reduce((sum, r) => sum + r.visits, 0);
     find('visits').textContent = 'Completed visits · ' + count;
+    serviceButton.hidden = timetable.hidden = !service && (!!trip || sites.length < 2);
+    serviceButton.textContent = service ? 'Stop scheduled service' : 'Schedule selected route';
+    if (service) {
+      const demand = passengerDemand(routes, service);
+      const block = demand.length ? railway.passengerCheck(service.from, service.to, demand[0]) : 'No demand';
+      timetable.textContent = 'Next in ' + Math.ceil(service.remaining) + 's · ' + lines[service.from].name +
+        ' → ' + lines[service.to].name + ' · ' + demand.length + ' interested · ' + seats + ' seats · ' +
+        fare + ' power per flight' + (block ? ' · ' + block : '');
+    } else {
+      timetable.textContent = 'Alternate directions every ' + interval + 's. Up to ' + seats +
+        ' residents choose to travel for ' + fare + ' power total per round trip. Busy or blocked flights are skipped.';
+    }
     if (trip) {
-      info.textContent = residentName(trip) + ' · ' + lines[from].name + ' ↔ ' + lines[trip.to].name +
+      info.textContent = trip.ids.map(id => residentName({ id })).join(', ') + ' · ' + lines[from].name + ' ↔ ' + lines[trip.to].name +
         ' · ' + travelPhase(trip) + ' · Home in ' + Math.ceil(roundTrip - trip.elapsed) + 's' +
-        (trip.host ? ' · Met ' + residentName({ id: trip.host }) + ' (+1 bond)' : '');
+        (trip.host ? ' · Met ' + residentName({ id: trip.host }) + ' (+1 bond each)' : '');
       bar.value = trip.elapsed;
       return;
     }

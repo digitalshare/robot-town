@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MAT, box, cyl, rbox } from '../materials/palette.js';
-import { flightTime, returnAt, roundTrip, travelPhase, visitTime } from './passengers.js';
+import { seats, flightTime, returnAt, roundTrip, travelPhase, visitTime } from './passengers.js';
 import { residentName } from './population.js';
 import { robotMeshFor } from '../interior/robotTypes.js';
 
@@ -14,9 +14,12 @@ export function passengerShuttle(lines, height) {
     box(2.1, .18, .1, MAT.solar, 0, .18, -2.1),
     box(2.18, .4, .1, MAT.solar, 0, .18, 1.86),
     box(6, .25, 1.15, MAT.dark, 0, -.4, 0));
-  const passenger = robotMeshFor('unit', 'orange', .72);
-  passenger.position.set(0, -.06, .48);
-  node.add(passenger);
+  const passengers = Array.from({ length: seats }, (_, i) => {
+    const bot = robotMeshFor('unit', 'orange', .65);
+    bot.position.set(0, -.06, 1.18 - i * .88);
+    node.add(bot);
+    return bot;
+  });
   const fans = [];
   for (const side of [-1, 1]) {
     for (const z of [-1, 1.58]) {
@@ -48,7 +51,8 @@ export function passengerShuttle(lines, height) {
         height + 6 + 16 * Math.sin(Math.PI * t), THREE.MathUtils.lerp(a.z, b.z, u));
       node.rotation.set(.08 * Math.sin(t * Math.PI), angle, 0, 'YXZ');
       fans.forEach((fan, i) => { fan.rotation.y = (i ? 1 : -1) * j.elapsed * 32; });
-      this.kind = residentName(j) + ' · ' + (j.elapsed < returnAt ? b.name : a.name);
+      passengers.forEach((bot, i) => { bot.visible = i < j.ids.length; });
+      this.kind = j.ids.map(id => residentName({ id })).join(', ') + ' · ' + (j.elapsed < returnAt ? b.name : a.name);
       this.state = travelPhase(j);
     },
   };
