@@ -138,6 +138,52 @@ Open **Regional infrastructure** for a ranked list of projects. Busy rail lines 
 
 Use **View site** to watch scaffolds, moving hoists and rising walls on the exterior platform. Local expansions, public works and stage upgrades can progress together. Each takes 20 active seconds and uses the same town reserves. At a single site, local expansions check funds first, followed by public works and stage upgrades. Completed projects survive imports. All three permissions start off in older saves and are cleared on import.
 
+## Intercity passenger travel
+
+Develop two settlements and open **Economy → Regions → Passenger network**. Choose the departure site, destination and resident. Manual bookings send one resident on the shared shuttle. Booking costs 3 power and requires at least 40 power to remain. Select **Follow passenger shuttle** to watch the trip. Press Escape to leave the camera without interrupting travel.
+
+Choose **Schedule selected route** to let residents travel automatically. Repeat for each pair of developed settlements, up to three routes. The starting fleet offers one departure every 60 simulation seconds. With fixed rotation, routes take turns and each reverses direction after its slot, even if skipped. With all three routes active and one shuttle, each pair gets a slot every 180 seconds. Each scheduled round trip initially carries up to three residents for 3 power total. The timetable shows current interest. The shuttle skips a departure at no cost if nobody wants to go, no shuttle or gate is available, either site is closed or the reserve would be breached.
+
+Residents with the weakest ties to the destination delegate get seats first. Residents seek introductions and friendships on every departure from home. Friends request a visit every second opportunity, then every third once they have five bond points. At 99 points they stop requesting visits. Each rider who meets the delegate counts as one completed visit.
+
+Choose either direction of a scheduled pair and press **Stop selected route** to remove it. Paid trips continue. Local saves retain the queue and countdown. Imported towns need a new opt-in for scheduled spending.
+
+Each developed settlement has a raised passenger terminal above the freight line. During the last eight seconds before an available departure, prospective riders gather at the marked waiting area. Demand and funds are checked again at departure.
+
+The trip takes 32 simulation seconds, including two seconds to board, ten seconds in flight each way, eight seconds at the destination and two seconds to disembark at home. Meeting the local delegate adds one bond point on arrival. Two points make a friendship. A warning or impact at either endpoint blocks booking. If the destination closes before arrival and remains closed when the shuttle arrives, the passenger waits aboard and returns without a visit or bond point.
+
+Travelers keep their housing and employment. They cannot migrate or join home gatherings while away and do not count toward local shelter occupancy. Saving and reloading or importing a town resumes a valid trip without repeating the fare or introduction. Older saves start with an idle shuttle and zero visits.
+
+### Transport dashboard
+
+Open **Passenger network → Transport dashboard** to buy upgrades and check demand. Each extra shuttle costs 60 credits, 6 alloy and 2 goods. Buy the second between trips to install separate arrival pads. Two shuttles offer a departure every 30 seconds and three offer one every 20 seconds. This also increases potential automatic power spending. Each trip still costs 3 power and preserves the 40-power reserve.
+
+Expand a terminal for 30 credits and 3 alloy. Expand both ends of a route to increase scheduled capacity from three to five. Manual bookings still send one resident. Each settlement can originate one active trip and receive one other trip at a time. Both gates remain reserved until the round trip ends. Select an active flight to see its passengers or follow its shuttle. If the destination delegate is traveling, a resident present at the site hosts the visitors. An empty site grants no introduction.
+
+Route cards show interest for the next scheduled direction. Lifetime totals combine both directions. Flights and boarded passengers count at departure. Arrivals count people who reach an open destination. Left behind counts excess requests on scheduled flights that departed. Skips count unused slots, with busy shuttles or gates shown separately when there was demand. Older saves begin with one shuttle, standard terminals and no historical traffic data. Paid trips resume and imports retain purchased hardware.
+
+### Dispatch policies
+
+Choose a **Dispatch policy** in the transport dashboard. The policy only affects routes you schedule. Slot spacing, fares and the power reserve stay the same.
+
+- **Fixed rotation** follows the timetable in order. This is the default for earlier saves and imports.
+- **Passenger demand** chooses the available route that can board the most riders. Longer queues break ties.
+- **Commuter reliability** prioritizes renewals, then other job matches on routes with commuter priority. Passenger demand breaks ties.
+
+The two adaptive policies can substitute a ready route when a gate is busy, a site closes or nobody wants to travel. A ready pair that has waited two slots gets priority, with ties settled in queue order. An idle direction with no interest and no departing flight reverses after two passes so the opposite direction can attract riders. The forecast can change until dispatch. A route switch counts when a substitute flight launches.
+
+Network and route reliability show fulfilled work trips divided by resolved requests. A scheduled job match counts as fulfilled when a worker starts or renews the assignment. Missed requests include skipped departures, insufficient seats, closed destinations and jobs that disappeared before arrival. A deferred route is still waiting. In-flight requests enter the calculation at arrival.
+
+### Intercity commuting
+
+Schedule a route, then turn on **Commuter priority** in **Economy → Regions → Passenger network**. The switch applies to both directions of that pair. Check the outbound and inbound job matches. A settlement with job seekers can supply workers to a partner with more jobs than beds. Local residents and new local hires keep first claim on positions.
+
+Seats go first to workers renewing assignments, then to new matches, then to social visitors. The normal fare and reserve apply. Manual trips remain social. Arriving commuters meet the delegate and start a 120-second assignment if the job is still available. A closed destination cannot start or renew an assignment.
+
+The passenger panel lists active workers, destinations and remaining time. Commuters keep their original beds and cannot migrate during the assignment. Each fills one job at the destination and contributes the normal 10 percentage points of production speed there. The home settlement counts them as employed elsewhere. New local jobs, new housing at the destination or workshop closures can end an assignment early.
+
+A single route can renew assignments continuously. Skipped departures and additional routes can leave gaps between shifts. Turning off priority stops new bookings for work. Paid journeys and current assignments continue. Older schedules start with priority off.
+
 ## Regional emergencies
 
 Build an outpost, open **Economy → Regions** and choose **Enable emergencies**. The first dust storm warning starts immediately. The Economy button shows the countdown even when the panel is closed. The regional panel names the affected settlement and available responders.
@@ -284,6 +330,11 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
 - `npm run verify:cascade-view` checks a downstream warning, evacuation, dispatch and the history dashboard in Chromium.
 - `npm run verify:preparedness-view` checks station construction, upgrades, policy selection and automatic response in Chromium.
+- `npm run verify:dispatch` checks policy ranking, congestion, fairness and commuter outcomes.
+- `npm run verify:shuttle-fleet` checks transport purchases, capacity, concurrent flights, gate reservations, statistics and saves.
+- `npm run verify:commuting` checks job matching, capacity, production, renewal, expiry, closures and saves.
+- `npm run verify:passengers` checks schedules, demand, capacity, fares, flight timing, bonds, migration, emergencies and save compatibility.
+- `npm run verify:passengers-view` checks booking, itinerary and shuttle camera controls in Chromium.
 - `npm run verify:emergencies` checks hazard rotation, supply timing, stock protection, response permissions and saves.
 - `npm run verify:emergencies-view` checks alerts, camera focus, partner dispatch, the response team and opt-out in Chromium. Add `-- --storm` or `-- --quake` to capture an impact.
 - `npm run verify:region` checks development, parallel rail shipments, power reserves, reloads and imports.

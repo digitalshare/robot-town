@@ -1,4 +1,4 @@
-# Robot Town handoff through Phase 20
+# Robot Town handoff through Phase 21
 
 Start with [the simulation guide](SIMULATION.md) for controls, economy rules, save behavior, test coverage and Blender export commands. The app runs in a browser with Three.js, Rapier and Web Audio. Generated geometry is tracked. Blender is optional for normal development.
 
@@ -89,3 +89,45 @@ At the warning boundary, `advanceEmergency` checks local and partner surplus aft
 Cascades follow the directed mill links in `src/town/mills.js`. `recover` records the outcome before issuing a secondary warning. A secondary incident cannot propagate. A sheltered settlement keeps residents in place and pauses milling and the resident clock while supply service continues. Split long ticks at the warning and impact boundaries so returning residents resume at the correct time.
 
 **Economy → Regions → Disaster history** summarizes the 12 latest resolved incidents. Run `npm run verify:emergencies` and `npm run verify:cascade-view` to check cascade limits, evacuation, history retention and `shots/disaster-history.png`.
+
+## Phase 21 — Regional transportation, passenger networks and intercity travel
+
+The first milestone adds one shared, manually booked passenger shuttle. Open **Economy → Regions → Passenger network** with two developed settlements. The shuttle travels independently of freight and supply trains.
+
+The home settlement stores `journey` and a cumulative `visits` count. Restore journeys after population IDs are normalized. In `src/town/region.js`, split ticks at arrival and homecoming so `src/town/passengers.js` can check the destination and award a bond once. The passenger retains a home and job. Exclude them from migration, local gatherings, shelter counts and home rendering until return.
+
+`src/ui/passengers.js` handles booking and the itinerary. `src/town/passengerShuttle.js` derives the flight and turn from elapsed simulation time. The fleet camera follows the shuttle until exit or homecoming.
+
+Run `npm run verify:passengers` for simulation and save checks and `npm run verify:passengers-view` for the Chromium flow. The latter captures `shots/passengers.png` and `shots/passenger-flight.png`.
+
+### Scheduled passenger service
+
+The shared shuttle now has three seats for automatic trips. The player can schedule all three settlement pairs. Each departure reverses the next origin and destination, even when skipped. The network timetable lives in `routes[0].service`. Each pair’s 12 slots cover both directions over six rounds so the two- and three-round friendship intervals repeat consistently. `passengerDemand` ranks residents at dispatch. The UI previews the current demand.
+
+Restore legacy `journey.id` as a one-element `journey.ids` list. Count arrivals per rider and charge power once per departure. Advance the timetable before persisting a landing. Imports clear the schedule and retain the paid passenger list. The browser check also captures `shots/passenger-service.png`.
+
+### Passenger terminals and route rotation
+
+Under fixed rotation the first pair in `routes[0].service` owns the next departure. Its `queue` contains the other pairs in order. Old single routes restore with an empty queue. Each departure moves the reversed pair to the back. Adding or removing a pair preserves the shared countdown. The simulation rechecks eligibility before charging the fare.
+
+`passengerTerminal.js` supplies the batched concourse geometry and queue positions. `railway.js` moves local resident meshes into the waiting area for the final eight seconds. At dispatch the shuttle takes over those positions. Its boarding and arrival animations derive from elapsed time so they resume after reload. A closed destination keeps riders in the cabin. Run both passenger checks for route rotation, gate alignment, emergency holds, camera controls and save compatibility.
+
+### Intercity commuting
+
+A scheduled pair may opt into commuter priority in both directions. `src/town/commuting.js` matches local job seekers to positions beyond the destination’s bed capacity. A successful arrival starts a 120-second assignment. The home settlement owns `commuters`. Rebuild `incoming` from validated assignments so the same worker never fills two jobs. The regional tick splits at expiry, before processing any renewal arriving at the same instant.
+
+Older schedules default to social trips. An in-flight `journey.workers` list is restricted to the paid manifest. Imports preserve paid trips and active assignments while clearing future dispatch permissions. Run `npm run verify:commuting` and `npm run verify:passengers-view`. The latter captures `shots/commuting.png`.
+
+### Fleet upgrades and transport dashboard
+
+Open **Economy → Regions → Passenger network → Transport dashboard**. `src/town/transport.js` defines upgrade costs, seat limits, slot spacing and gate reservations. The first route stores fleet size. Each developed site stores its terminal expansion and directional traffic totals. Rebuild the fleet from paid journeys and validate craft IDs during restore. The dashboard sums both directions and previews demand for each scheduled pair’s next direction.
+
+Each home can have one paid journey. Each destination reserves one arrival pad per active trip. Resolve returning travelers before selecting hosts for simultaneous arrivals. The camera follows the selected craft. The second shuttle adds a separate arrivals concourse at every developed site, so buy it between flights.
+
+Run `npm run verify:shuttle-fleet` for purchases, capacity, simultaneous flights, gate conflicts and reloads. `npm run verify:passengers-view` covers the dashboard and camera selection and captures `shots/transport.png`.
+
+### Dispatch policies and commuter reliability
+
+`src/town/dispatch.js` provides the same read-only departure forecast to the timetable, the 3D queue and the regional tick. Reevaluate candidates at dispatch. Adaptive policies can substitute a ready scheduled pair without adding a slot. Persist each pair’s wait counter and advance idle directions to avoid freezing social demand. The dashboard reports successful route substitutions and resolved work trips.
+
+Count missed work requests at a skipped departure or when a rider loses a match at arrival. Only a started or renewed assignment counts as fulfilled. Older saves and imports select fixed rotation. Imports also clear scheduled spending. Run `npm run verify:dispatch` for selection, fairness, congestion, statistics and save behavior.

@@ -103,7 +103,7 @@ function recover(routes, donor = null, automatic = false) {
   const r = routes[e.site];
   const outage = e.phase === 'impact' ? Math.round(e.impactLength - Math.max(0, e.remaining)) : 0;
   e.history.unshift({ id: e.incidents, site: e.site, kind: e.kind, source: e.source, donor,
-    automatic, outage, evacuated: r.sheltered ? r.residents.length : 0 });
+    automatic, outage, evacuated: r.sheltered ? r.residents.length - (r.journey?.ids.length ?? 0) : 0 });
   e.history.length = Math.min(historyLimit, e.history.length);
   r.sheltered = false;
   e.impactLength = 0;

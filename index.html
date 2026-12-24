@@ -37,6 +37,37 @@
         </div>
         <div id="regions" hidden>
           <div class="econ-power"><b>West rail network</b><strong id="rail-total"></strong></div>
+          <button id="rail-passengers" aria-expanded="false" aria-controls="rail-travel">Passenger network</button>
+          <div id="rail-travel" hidden>
+            <button id="rail-dashboard" aria-controls="rail-transport" aria-expanded="false">Transport dashboard</button>
+            <div id="rail-transport" hidden>
+              <label>Dispatch policy<select id="rail-dispatch-policy"></select></label>
+              <p id="rail-dispatch-note"></p>
+              <p id="rail-reliability"></p>
+              <p id="rail-frequency"></p>
+              <button id="rail-buy-shuttle"></button>
+              <p>Expand both terminals for five seats per scheduled flight.</p>
+              <div id="rail-terminals"></div>
+              <div id="rail-performance"></div>
+            </div>
+            <select id="rail-active-flight" aria-label="Active flight" hidden></select>
+            <p id="rail-itinerary"></p>
+            <div id="rail-booking">
+              <label>From<select id="rail-origin"></select></label>
+              <label>To<select id="rail-destination"></select></label>
+              <label>Passenger<select id="rail-rider"></select></label>
+              <button id="rail-board-passenger"></button>
+            </div>
+            <p id="rail-booking-error" hidden></p>
+            <progress id="rail-flight" aria-label="Round trip progress" hidden></progress>
+            <button id="rail-chase" data-camera="Passenger" hidden>Follow passenger shuttle</button>
+            <p id="rail-timetable"></p>
+            <button id="rail-passenger-service"></button>
+            <button id="rail-commuting" aria-pressed="false" hidden>Commuter priority</button>
+            <p id="rail-matches" hidden></p>
+            <p id="rail-assignments" hidden></p>
+            <p id="rail-visits"></p>
+          </div>
           <div id="rail-emergencies" hidden>
             <b id="rail-hazard"></b>
             <p id="rail-impact"></p>

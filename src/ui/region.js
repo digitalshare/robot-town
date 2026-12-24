@@ -1,3 +1,4 @@
+import { setupPassengers } from './passengers.js';
 import { setupEmergencies } from './emergencies.js';
 import { affected } from '../town/emergencies.js';
 import { setupAssembly } from './assembly.js';
@@ -16,6 +17,7 @@ export function setupRegion(store, railway, locate) {
   const message = find('message');
   const index = () => select.selectedIndex;
   lines.forEach((_, i) => select.add(new Option('Signal 0' + (i + 1), i)));
+  const renderPassengers = setupPassengers(find, railway, render);
   const renderEmergencies = setupEmergencies(find, railway, store, render);
   const renderAssembly = setupAssembly(find, railway, store, render);
   const network = find('network'), flows = find('flows');
@@ -290,6 +292,8 @@ export function setupRegion(store, railway, locate) {
     find('beds').textContent = count + '/' + beds + ' beds occupied';
     find('jobs').textContent = employed + '/' + jobs + ' jobs filled';
     const needs = [];
+    if (r.incoming) needs.push(r.incoming + ' commuting in');
+    if (r.commuters.length) needs.push(r.commuters.length + ' commuting out');
     if (demand) needs.push('Beds needed: ' + demand);
     if (seeking) needs.push('Seeking work: ' + seeking);
     if (r.sheltered) needs.push('Migration paused');
@@ -320,7 +324,8 @@ export function setupRegion(store, railway, locate) {
     const j = picker.selectedIndex, bot = r.residents[j];
     railway.highlight(bot.id);
     renderCommunity(i, r, bot);
-    const role = j >= jobs ? 'Unassigned' : j === 0 ? 'Operator' : j === 1 ? 'Dispatcher' : 'Technician';
+    const contract = r.commuters.find(job => job.id === bot.id);
+    const role = contract ? 'Works at ' + lines[contract.to].name : j >= jobs ? 'Unassigned' : j === 0 ? 'Operator' : j === 1 ? 'Dispatcher' : 'Technician';
     const activity = routine(r, j);
     find('activity').textContent = 'Bay ' + (j + 1) + ' · ' + role + ' · ' + activity.action +
       ' · ' + activity.room + ' · From ' + lines[bot.origin].name;
@@ -346,6 +351,7 @@ export function setupRegion(store, railway, locate) {
     if (panel.hidden) return;
     const routes = railway.get();
     const mapped = store.getState().missions.regions;
+    renderPassengers(routes);
     renderEmergencies(routes);
     renderAssembly(routes);
     if (!board.hidden) renderBoard(routes);
