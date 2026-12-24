@@ -1,3 +1,5 @@
+import { passengerTerminal, deck, gateX, waitingZ } from './passengerTerminal.js';
+import { passengerDemand, seats } from './passengers.js';
 import { passengerShuttle } from './passengerShuttle.js';
 import { emergencyScene } from './emergencyScene.js';
 import { incidentActive } from './emergencies.js';
@@ -113,6 +115,7 @@ function infrastructure(line, route, accent, inside) {
       group.add(tank, cyl(.88, .88, .36, accent, 12, tank.position.x, 2.65, -4.4));
     }
   }
+  passengerTerminal(block, x, accent);
   if (!inside) group.userData.updateSites = buildDistrict(group, x, route, block);
   for (const [material, matrices] of batches) {
     const mesh = new THREE.InstancedMesh(unitBox, material, matrices.length);
@@ -172,7 +175,13 @@ export function createRailway(store, parent) {
   }
   function update(dt = 0) {
     marker.visible = false;
-    shuttle.update(region.get());
+    const routes = region.get(), service = routes[0].service;
+    shuttle.update(routes, dt);
+    let waiting = [];
+    if (service && service.remaining <= 8) {
+      const ids = passengerDemand(routes, service);
+      if (ids.length && !region.passengerCheck(service.from, service.to, ids[0])) waiting = ids.slice(0, seats);
+    }
     const e = region.get()[0].emergency;
     if (incidentActive(e) || e.team) showEmergency ??= emergencyScene(root, lines, height);
     showEmergency?.(e, interior, dt);
@@ -217,6 +226,13 @@ export function createRailway(store, parent) {
         bot.name = residentName(resident);
         const { room, position, action } = routine(r, j);
         const x = lines[i].x;
+        const place = service?.from === i ? waiting.indexOf(resident.id) : -1;
+        if (place >= 0) {
+          bot.position.set(x + gateX, deck, waitingZ(place));
+          bot.rotation.y = 0;
+          if (inside) animateRobot(bot, dt, { moving: false });
+          return;
+        }
         const angle = j * 2 * Math.PI / r.residents.length;
         if (inside) {
           bot.position.set(x + berth(j), .06 + .24 * Math.max(0, 1 - position * 9), -4 + position * 7.7);

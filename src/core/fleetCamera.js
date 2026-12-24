@@ -73,11 +73,12 @@ export function fleetCamera(robots, controls) {
     const direction = subject.forward;
     offset.set(direction.z, 0, -direction.x).multiplyScalar(passenger ? 12 : air ? 6 : 2.7);
     offset.addScaledVector(direction, passenger ? -6 : air ? -12 : -8);
-    offset.y = passenger ? 4 : air ? 7.5 : 5.7;
+    const docked = passenger ? subject.docked : 0;
+    offset.y = passenger ? 4 + docked * 2 : air ? 7.5 : 5.7;
     const alpha = first ? 1 : 1 - Math.exp(-5 * Math.min(dt, 0.25));
     camera.position.lerp(offset.add(position), alpha);
-    target.copy(position).addScaledVector(direction, air ? 2 : 2.1);
-    target.y += air ? -1.5 : 0.55;
+    target.copy(position).addScaledVector(direction, air ? 2 - docked * 4.5 : 2.1);
+    target.y += air ? -1.5 + docked * 1.6 : 0.55;
     camera.lookAt(target);
     const info = passenger ? 'Passenger shuttle' : regionalFlight ? 'Local freight' : subject.rider?.entity.name ?? (expedition ? 'West range' : air ? 'Air link' : Math.round(subject.battery) + '%');
     exit.textContent = subject.kind + ' · ' + subject.state + ' · ' + info + '   ×';

@@ -142,13 +142,15 @@ Use **View site** to watch scaffolds, moving hoists and rising walls on the exte
 
 Develop two settlements and open **Economy → Regions → Passenger network**. Choose the departure site, destination and resident. Manual bookings send one resident on the shared shuttle. Booking costs 3 power and requires at least 40 power to remain. Select **Follow passenger shuttle** to watch the trip. Press Escape to leave the camera without interrupting travel.
 
-Choose **Schedule selected route** to let residents travel automatically. One route can run at a time. The first flight leaves after 60 simulation seconds. Departures then alternate directions every 60 seconds. Each scheduled round trip carries up to three residents for 3 power total. The timetable shows current interest. The shuttle skips a departure at no cost if nobody wants to go, a manual trip is in progress, either site is closed or the reserve would be breached.
+Choose **Schedule selected route** to let residents travel automatically. Repeat for each pair of developed settlements, up to three routes. The shared shuttle offers one departure every 60 simulation seconds. Routes take turns and each reverses direction after its slot, even if skipped. With all three routes active, each pair gets a slot every 180 seconds. Each scheduled round trip carries up to three residents for 3 power total. The timetable shows current interest. The shuttle skips a departure at no cost if nobody wants to go, a manual trip is in progress, either site is closed or the reserve would be breached.
 
 Residents with the weakest ties to the destination delegate get seats first. Residents seek introductions and friendships on every departure from home. Friends request a visit every second opportunity, then every third once they have five bond points. At 99 points they stop requesting visits. Each rider who meets the delegate counts as one completed visit.
 
-**Stop scheduled service** leaves paid trips in progress. Local saves keep the route and countdown. Imported towns need a new opt-in for scheduled spending.
+Choose either direction of a scheduled pair and press **Stop selected route** to remove it. Paid trips continue. Local saves retain the queue and countdown. Imported towns need a new opt-in for scheduled spending.
 
-The trip takes 32 simulation seconds, with 12 seconds each way and 8 seconds at the destination. Meeting the local delegate adds one bond point on arrival. Two points make a friendship. A warning or impact at either endpoint blocks booking. If the destination closes before arrival and remains closed when the shuttle arrives, the passenger waits aboard and returns without a visit or bond point.
+Each developed settlement has a raised passenger terminal above the freight line. During the last eight seconds before an available departure, prospective riders gather at the marked waiting area. Demand and funds are checked again at departure.
+
+The trip takes 32 simulation seconds, including two seconds to board, ten seconds in flight each way, eight seconds at the destination and two seconds to disembark at home. Meeting the local delegate adds one bond point on arrival. Two points make a friendship. A warning or impact at either endpoint blocks booking. If the destination closes before arrival and remains closed when the shuttle arrives, the passenger waits aboard and returns without a visit or bond point.
 
 Travelers keep their housing and employment. They cannot migrate or join home gatherings while away and do not count toward local shelter occupancy. Saving and reloading or importing a town resumes a valid trip without repeating the fare or introduction. Older saves start with an idle shuttle and zero visits.
 

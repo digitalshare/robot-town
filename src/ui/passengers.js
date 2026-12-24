@@ -1,6 +1,6 @@
 import { lines, autoReserve } from '../town/region.js';
 import { residentName } from '../town/population.js';
-import { seats, passengerDemand, interval, fare, roundTrip, travelPhase } from '../town/passengers.js';
+import { timetable as departures, sameRoute, seats, passengerDemand, interval, fare, roundTrip, travelPhase } from '../town/passengers.js';
 
 function options(select, entries) {
   const keys = entries.map(([key]) => key).join(',');
@@ -38,18 +38,25 @@ export function setupPassengers(find, railway, render) {
     toggle.textContent = 'Passenger network' + (trip ? ' · ' + travelPhase(trip) : service ? ' · Scheduled' : '');
     if (panel.hidden) return;
     const sites = routes.flatMap((r, i) => r.level ? [[i, lines[i].name]] : []);
-    find('booking').hidden = !!trip || sites.length < 2;
+    find('booking').hidden = sites.length < 2;
+    board.hidden = rider.parentElement.hidden = !!trip;
+    options(origin, sites);
+    const i = Number(origin.value);
+    options(destination, sites.filter(([j]) => j !== i));
+    const selected = departures(service).some(pair => sameRoute(pair, i, Number(destination.value)));
     bar.hidden = find('chase').hidden = !trip;
     const count = routes.reduce((sum, r) => sum + r.visits, 0);
     find('visits').textContent = 'Completed visits · ' + count;
-    serviceButton.hidden = timetable.hidden = !service && (!!trip || sites.length < 2);
-    serviceButton.textContent = service ? 'Stop scheduled service' : 'Schedule selected route';
+    serviceButton.hidden = timetable.hidden = sites.length < 2;
+    serviceButton.textContent = selected ? 'Stop selected route' : 'Schedule selected route';
     if (service) {
       const demand = passengerDemand(routes, service);
       const block = demand.length ? railway.passengerCheck(service.from, service.to, demand[0]) : 'No demand';
       timetable.textContent = 'Next in ' + Math.ceil(service.remaining) + 's · ' + lines[service.from].name +
         ' → ' + lines[service.to].name + ' · ' + demand.length + ' interested · ' + seats + ' seats · ' +
-        fare + ' power per flight' + (block ? ' · ' + block : '');
+        fare + ' power per flight' + (block ? ' · ' + block : '') +
+        service.queue.map((pair, index) => '\nIn ' + (Math.ceil(service.remaining) + (index + 1) * interval) +
+          's · ' + lines[pair.from].name + ' → ' + lines[pair.to].name).join('');
     } else {
       timetable.textContent = 'Alternate directions every ' + interval + 's. Up to ' + seats +
         ' residents choose to travel for ' + fare + ' power total per round trip. Busy or blocked flights are skipped.';
@@ -65,9 +72,6 @@ export function setupPassengers(find, railway, render) {
       info.textContent = 'Develop two settlements to open a passenger route.';
       return;
     }
-    options(origin, sites);
-    const i = Number(origin.value);
-    options(destination, sites.filter(([j]) => j !== i));
     options(rider, routes[i].residents.map(bot => [bot.id, residentName(bot)]));
     const error = railway.passengerCheck(i, Number(destination.value), Number(rider.value));
     info.textContent = error || 'Visit a delegate to gain one bond point. Round trips take ' +

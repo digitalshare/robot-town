@@ -102,6 +102,12 @@ Run `npm run verify:passengers` for simulation and save checks and `npm run veri
 
 ### Scheduled passenger service
 
-The shared shuttle now has three seats for automatic trips. The player selects one pair of settlements. Each departure reverses the next origin and destination, even when skipped. The network timetable lives in `routes[0].service`. Its 12 slots cover both directions over six rounds so the two- and three-round friendship intervals repeat consistently. `passengerDemand` ranks residents at dispatch. The UI previews the current demand.
+The shared shuttle now has three seats for automatic trips. The player can schedule all three settlement pairs. Each departure reverses the next origin and destination, even when skipped. The network timetable lives in `routes[0].service`. Each pair’s 12 slots cover both directions over six rounds so the two- and three-round friendship intervals repeat consistently. `passengerDemand` ranks residents at dispatch. The UI previews the current demand.
 
 Restore legacy `journey.id` as a one-element `journey.ids` list. Count arrivals per rider and charge power once per departure. Advance the timetable before persisting a landing. Imports clear the schedule and retain the paid passenger list. The browser check also captures `shots/passenger-service.png`.
+
+### Passenger terminals and route rotation
+
+The first pair in `routes[0].service` owns the next departure. Its `queue` contains the other pairs in order. Old single routes restore with an empty queue. Each departure moves the reversed pair to the back. Adding or removing a pair preserves the shared countdown. The simulation rechecks eligibility before charging the fare.
+
+`passengerTerminal.js` supplies the batched concourse geometry and queue positions. `railway.js` moves local resident meshes into the waiting area for the final eight seconds. At dispatch the shuttle takes over those positions. Its boarding and arrival animations derive from elapsed time so they resume after reload. A closed destination keeps riders in the cabin. Run both passenger checks for route rotation, gate alignment, emergency holds, camera controls and save compatibility.

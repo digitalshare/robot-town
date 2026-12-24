@@ -10,6 +10,7 @@ const state = town.getState();
 for (const site of state.missions.regions) site.mapped = true;
 state.region[0] = { level: 2, trips: 1 };
 state.region[1] = { level: 1 };
+state.region[2] = { level: 1 };
 town.save();
 const server = await createServer({ server: { host: '127.0.0.1', port: 5224, hmr: false } });
 let browser;
@@ -30,9 +31,22 @@ try {
     document.querySelector('#rail-travel').scrollIntoView({ block: 'center' });
   });
   assert.match(await page.locator('#rail-timetable').innerText(), /Copper Ridge → Relay Basin · 3 interested · 3 seats/);
+  await page.evaluate(() => {
+    const select = document.querySelector('#rail-destination');
+    select.value = '2';
+    select.dispatchEvent(new Event('change'));
+    document.querySelector('#rail-passenger-service').click();
+  });
+  assert.match(await page.locator('#rail-timetable').innerText(), /Copper Ridge → Glass Flats/);
   await page.screenshot({ path: 'shots/passenger-service.png' });
+  await page.evaluate(() => {
+    const select = document.querySelector('#rail-destination');
+    select.value = '1';
+    select.dispatchEvent(new Event('change'));
+  });
   await page.locator('#rail-board-passenger').evaluate(node => node.click());
   await page.locator('#rail-passenger-service').evaluate(node => node.click());
+  assert.match(await page.locator('#rail-timetable').innerText(), /Copper Ridge → Glass Flats/);
   assert.match(await page.locator('#rail-itinerary').innerText(), /WR-01 · Copper Ridge ↔ Relay Basin/);
   await page.screenshot({ path: 'shots/passengers.png' });
   await page.locator('#rail-chase').evaluate(node => node.click());

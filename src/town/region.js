@@ -1,4 +1,4 @@
-import { interval, seats, passengerDemand, validPair, restorePassengers, fare, boardingBlock, advancePassenger, flightTime, roundTrip } from './passengers.js';
+import { timetable, sameRoute, schedule, seats, passengerDemand, validPair, restorePassengers, fare, boardingBlock, advancePassenger, flightTime, roundTrip } from './passengers.js';
 import { incidentActive, restoreEmergency, toggleHazards, respond, hazards, facilities, policies, preparednessState } from './emergencies.js';
 import { restoreCouncil, resolution } from './regionalCouncil.js';
 import { restoreDiplomacy, talksSeconds, termSeconds, disputed, mediationSeconds } from './diplomacy.js';
@@ -315,18 +315,22 @@ export function createRegion(store) {
   function toggleService(from, to) {
     const routes = get();
     if (store.conflict) return;
-    if (routes[0].service) routes[0].service = null;
-    else if (validPair(routes, from, to)) routes[0].service = { from, to, remaining: interval, slot: 0 };
-    else return;
+    const service = routes[0].service;
+    const pairs = timetable(service);
+    if (from === undefined && to === undefined) pairs.length = 0;
+    else if (validPair(routes, from, to)) {
+      const index = pairs.findIndex(p => sameRoute(p, from, to));
+      if (index >= 0) pairs.splice(index, 1);
+      else pairs.push({ from, to, slot: 0 });
+    } else return;
+    routes[0].service = schedule(pairs, service?.remaining);
     save();
   }
   function scheduledDeparture(service) {
     const { from, to } = service;
     const ids = passengerDemand(get(), service).slice(0, seats);
-    service.slot = (service.slot + 1) % 12;
-    service.remaining = interval;
-    service.from = to;
-    service.to = from;
+    // Every slot rotates, including skips. Keep each pair's demand cycle independent.
+    get()[0].service = schedule([...service.queue, { from: to, to: from, slot: (service.slot + 1) % 12 }]);
     if (!ids.length || depart(from, to, ids)) save();
   }
   function evacuate(incident) {

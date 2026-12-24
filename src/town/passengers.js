@@ -9,18 +9,37 @@ export const visitTime = 8;
 export const returnAt = flightTime + visitTime;
 export const roundTrip = returnAt + flightTime;
 
-// Only one shuttle serves the region. Keep the passenger on the home
-// census so their berth and employment stay reserved throughout the trip.
-export function restorePassengers(routes, raw) {
-  const service = raw?.[0]?.service;
-  routes[0].service = null;
-  if (service && validPair(routes, service.from, service.to)) {
-    const { from, to, remaining } = service;
-    routes[0].service = { from, to,
-      slot: Number.isInteger(service.slot) && service.slot >= 0 && service.slot < 12 ? service.slot : 0,
-      remaining: Number.isFinite(remaining) && remaining > 0 && remaining <= interval
-      ? remaining : interval };
+export function sameRoute(pair, from, to) {
+  return (pair.from === from && pair.to === to) || (pair.from === to && pair.to === from);
+}
+
+export function timetable(service) {
+  if (!service) return [];
+  const { from, to, slot, queue } = service;
+  return [{ from, to, slot }, ...queue];
+}
+
+export function schedule(pairs, remaining = interval) {
+  const [next, ...queue] = pairs;
+  return next ? { ...next, remaining, queue } : null;
+}
+
+function restoreSchedule(routes, service) {
+  if (!service || !validPair(routes, service.from, service.to)) return null;
+  const pairs = [];
+  const queue = Array.isArray(service.queue) ? service.queue.slice(0, 2) : [];
+  for (const pair of [service, ...queue]) {
+    if (!pair || !validPair(routes, pair.from, pair.to)) continue;
+    const { from, to, slot } = pair;
+    if (pairs.some(p => sameRoute(p, from, to))) continue;
+    pairs.push({ from, to, slot: Number.isInteger(slot) && slot >= 0 && slot < 12 ? slot : 0 });
   }
+  const time = service.remaining;
+  return schedule(pairs, Number.isFinite(time) && time > 0 && time <= interval ? time : interval);
+}
+
+export function restorePassengers(routes, raw) {
+  routes[0].service = restoreSchedule(routes, raw?.[0]?.service);
   let busy = false;
   routes.forEach((r, i) => {
     const saved = raw?.[i], j = saved?.journey;
