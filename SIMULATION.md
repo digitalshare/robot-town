@@ -203,7 +203,7 @@ After a response or natural recovery, the next scheduled warning comes after 120
 
 ### Cascades and evacuation
 
-During a regional emergency, check **Economy → Regions** for the name of any settlement at risk downstream. If the outage ends naturally, the same hazard spreads along an active auto-send or barter link when the destination has no inputs and no cargo is on its way. The destination receives a fresh 20-second warning. This secondary incident cannot spread again. Dispatching a response, replenishing the destination, evacuating the affected settlement or stopping future emergencies prevents the cascade.
+During a regional emergency, check **Economy → Regions** for the name of any settlement at risk downstream. If the outage ends naturally, the same hazard spreads along an active auto-send, barter or factory contract link when the destination has no inputs and no cargo is on its way. The destination receives a fresh 20-second warning. This secondary incident cannot spread again. Dispatching a response, replenishing the destination, evacuating the affected settlement or stopping future emergencies prevents the cascade.
 
 Choose **Evacuate to sheltered bays** during a warning or outage to send everyone at the affected site to their assigned berths. The mill, gatherings and migration pause until the incident ends. Residents keep their jobs, homes and relationships. Routine kit service, trains and airborne cargo continue. You can still send a response to end the evacuation early. Residents resume their routines automatically at the all-clear.
 
@@ -223,6 +223,20 @@ Choose a response policy per station. **Manual** is the default. **Local only** 
 You can still send kits manually during the warning. When it ends, automatic dispatch checks reserves after resident service and routine aid. The affected settlement responds first if it can. Otherwise, the eligible partner with the largest surplus responds. The ledger identifies the supplier. If nobody can respond, you can still dispatch manually during the outage.
 
 Backup systems work under every policy. The outage length is set at impact. Installing backup systems during an outage leaves the current timer unchanged. Reloading keeps stations and policies. Importing keeps buildings and resets every policy to **Manual**.
+
+## Factories and intercity contracts
+
+Open **Economy → Regions → Factories and contracts**. Build one factory per developed site for 45 credits, 4 alloy and 1 good. Develop the destination and disable auto-send and barter on the shipping link before signing. A contract covers three shipments. The offered price per shipment is the local two-export sale price plus 4 credits and up to 3 more for residents missing service at the destination. Signing locks the price for all three deliveries.
+
+| Factory site | Exports packed | Product | Receiving mill |
+| --- | --- | --- | --- |
+| Copper Ridge | 2 alloy | Alloy coils | Relay Basin |
+| Relay Basin | 2 goods | Component kits | Glass Flats |
+| Glass Flats | 2 power | Power cells | Copper Ridge |
+
+The factory takes two exports when it starts a package. Packing takes 15 active seconds and pauses during evacuation or a local tremor. The drone waits for two free input slots and storm clearance. Each shipment delivers two inputs to the next mill after 12 seconds, or 8 with a joint depot. **Supply network → Follow cargo drone** tracks the flight. On arrival the town receives the locked price and a ledger entry. Contract deliveries do not count as paid train trips.
+
+**Cancel unshipped orders** stops new packages and launches. A package already in production finishes and waits for the next contract. Airborne shipments still deliver and pay once. Reloading resumes contracts. Importing a town cancels unshipped orders while preserving buildings, work in progress, packed stock, airborne deliveries and earnings. Older saves start without factories.
 
 ## Regional supply network
 
@@ -325,6 +339,8 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:construction` checks the infrastructure board, stage permissions and the exterior construction view in Chromium.
 - `npm run verify:planning` covers stage gates, infrastructure, construction animation, demand, competing plans, reserves, cancellation, manual overrides, reloads and import safety.
 - `npm run verify:barter-view` exercises the agreement and depot controls in Chromium.
+- `npm run verify:industry` checks factory costs, pricing, contract deliveries, supply interruptions, cancellations and saves.
+- `npm run verify:industry-view` checks the factory panel, construction, signing and cancellation in Chromium.
 - `npm run verify:supply` checks barter, joint depots, supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.

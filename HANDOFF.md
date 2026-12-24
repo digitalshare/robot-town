@@ -1,4 +1,4 @@
-# Robot Town handoff through Phase 21
+# Robot Town handoff — Phase 22 in progress
 
 Start with [the simulation guide](SIMULATION.md) for controls, economy rules, save behavior, test coverage and Blender export commands. The app runs in a browser with Three.js, Rapier and Web Audio. Generated geometry is tracked. Blender is optional for normal development.
 
@@ -131,3 +131,11 @@ Run `npm run verify:shuttle-fleet` for purchases, capacity, simultaneous flights
 `src/town/dispatch.js` provides the same read-only departure forecast to the timetable, the 3D queue and the regional tick. Reevaluate candidates at dispatch. Adaptive policies can substitute a ready scheduled pair without adding a slot. Persist each pair’s wait counter and advance idle directions to avoid freezing social demand. The dashboard reports successful route substitutions and resolved work trips.
 
 Count missed work requests at a skipped departure or when a rider loses a match at arrival. Only a started or renewed assignment counts as fulfilled. Older saves and imports select fixed rotation. Imports also clear scheduled spending. Run `npm run verify:dispatch` for selection, fairness, congestion, statistics and save behavior.
+
+## Phase 22 — Regional commerce and industrial automation
+
+The first milestone adds automated packing factories and three-shipment contracts under **Economy → Regions → Factories and contracts**. Each contract uses the existing mill link and cargo drone. `src/town/industry.js` owns factory state. Restore it after supply so the saved transit timer can validate the airborne price. `contractPrice` in `supply.js` derives the bid from the current market and downstream shortages. Validate it again when signing.
+
+Deduct two exports when packing starts. At launch, transfer the locked price to `factory.cargo`, decrement unshipped orders and reserve two downstream slots. The supply loop clears the airborne price and credits the town through `receiveOrder` at delivery. Local reloads preserve active contracts. Imports cancel future orders and keep the factory, committed work, cargo and earnings. The animated crate in `construction.js` follows the same packing timer.
+
+Run `npm run verify:industry` for pricing, production, payments, emergencies and reloads. Run `npm run verify:industry-view` for the Chromium controls and `shots/industry.png`.

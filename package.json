@@ -24,6 +24,8 @@
     "verify:passengers": "node scripts/verify-passengers.mjs",
     "verify:commuting": "node scripts/verify-commuting.mjs",
     "verify:shuttle-fleet": "node scripts/verify-shuttle-fleet.mjs",
+    "verify:industry": "node scripts/verify-industry.mjs",
+    "verify:industry-view": "node scripts/verify-industry-view.mjs",
     "verify:dispatch": "node scripts/verify-dispatch.mjs",
     "verify:passengers-view": "node scripts/verify-passengers-view.mjs",
     "verify:cascade-view": "node scripts/verify-cascade-view.mjs",

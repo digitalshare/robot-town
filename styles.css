@@ -1378,3 +1378,9 @@ select.object-field__input optgroup {
 .route-stats { margin-top: 10px; padding: 10px; background: #091f29; border-radius: 8px; }
 .route-stats strong { display: block; margin-top: 6px; font-size: 12px; }
 #rail-transport .route-stats p { margin: 5px 0 0; }
+
+#rail-industry, #rail-factories :is(button, progress) { width: 100%; margin-top: 8px; }
+.factory { background: #12303d; border: 1px solid #389c9d; border-radius: 10px; margin-top: 8px; padding: 10px; }
+#rail-factories .factory p { margin: 6px 0; }
+#rail-factories .factory p:empty { display: none; }
+#rail-factories .factory button { font-size: 12px; }

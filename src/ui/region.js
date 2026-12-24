@@ -1,3 +1,4 @@
+import { setupIndustry } from './industry.js';
 import { setupPassengers } from './passengers.js';
 import { setupEmergencies } from './emergencies.js';
 import { affected } from '../town/emergencies.js';
@@ -17,6 +18,7 @@ export function setupRegion(store, railway, locate) {
   const message = find('message');
   const index = () => select.selectedIndex;
   lines.forEach((_, i) => select.add(new Option('Signal 0' + (i + 1), i)));
+  const renderIndustry = setupIndustry(find, railway, render);
   const renderPassengers = setupPassengers(find, railway, render);
   const renderEmergencies = setupEmergencies(find, railway, store, render);
   const renderAssembly = setupAssembly(find, railway, store, render);
@@ -74,7 +76,7 @@ export function setupRegion(store, railway, locate) {
         's' + (s.unserved ? ' · Missed service: ' + s.unserved : '');
       const partner = routes[to].supply;
       link.hidden = !routes[to].level;
-      agreement.disabled = store.conflict || s.enabled;
+      agreement.disabled = store.conflict || s.enabled || !!r.factory.remaining;
       agreement.setAttribute('aria-pressed', String(s.barter));
       agreement.textContent = s.enabled ? 'Stop auto-send to barter' :
         (s.barter ? 'End barter' : 'Sign barter agreement') + ' · ' + lines[to].name;
@@ -85,7 +87,7 @@ export function setupRegion(store, railway, locate) {
       depot.hidden = !s.barter || s.depot || !!s.building;
       depot.disabled = store.conflict || s.output < 2 || partner.output < 2;
       depot.textContent = 'Build joint depot · 2 exports each';
-      toggle.disabled = store.conflict || s.barter || (!routes[to].level && !s.enabled);
+      toggle.disabled = store.conflict || !!r.factory.remaining || s.barter || (!routes[to].level && !s.enabled);
       toggle.setAttribute('aria-pressed', String(s.enabled));
     };
   });
@@ -351,6 +353,7 @@ export function setupRegion(store, railway, locate) {
     if (panel.hidden) return;
     const routes = railway.get();
     const mapped = store.getState().missions.regions;
+    renderIndustry(routes);
     renderPassengers(routes);
     renderEmergencies(routes);
     renderAssembly(routes);
