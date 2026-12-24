@@ -9,7 +9,7 @@ import { lines, stages, describe, trainCost, trainPhase, tripTime } from '../tow
 
 import { mills, dispatchBlock, storageLimit, batchTime, marketQuote, serviceTime } from '../town/supply.js';
 import { el } from './dom.js';
-import { satisfaction, civicTarget, census, projects, routine, residentName, lotSeconds, moveInterval } from '../town/population.js';
+import { localJobs, satisfaction, civicTarget, census, projects, routine, residentName, lotSeconds, moveInterval } from '../town/population.js';
 
 export function setupRegion(store, railway, locate) {
   const panel = document.querySelector('#regions');
@@ -327,7 +327,7 @@ export function setupRegion(store, railway, locate) {
     railway.highlight(bot.id);
     renderCommunity(i, r, bot);
     const contract = r.commuters.find(job => job.id === bot.id);
-    const role = contract ? 'Works at ' + lines[contract.to].name : j >= jobs ? 'Unassigned' : j === 0 ? 'Operator' : j === 1 ? 'Dispatcher' : 'Technician';
+    const role = contract ? 'Works at ' + lines[contract.to].name : j >= jobs ? 'Unassigned' : j >= localJobs(r) ? 'Factory operator' : j === 0 ? 'Operator' : j === 1 ? 'Dispatcher' : 'Technician';
     const activity = routine(r, j);
     find('activity').textContent = 'Bay ' + (j + 1) + ' · ' + role + ' · ' + activity.action +
       ' · ' + activity.room + ' · From ' + lines[bot.origin].name;

@@ -3,7 +3,9 @@ import { Group } from 'three';
 import { createRegion } from '../src/town/region.js';
 import { createTownStore } from '../src/town/townStore.js';
 import { createRailway } from '../src/town/railway.js';
-import { contractPrice, marketQuote } from '../src/town/supply.js';
+import { census, factoryStaff, lotSeconds } from '../src/town/population.js';
+import { factoryAccounts, packingRate } from '../src/town/industry.js';
+import { contractPrice, marketQuote, storageLimit } from '../src/town/supply.js';
 
 let raw, town, rail;
 const storage = { getItem: () => raw, setItem: (_, data) => { raw = data; } };
@@ -195,3 +197,84 @@ function loop(steps) {
 }
 assert.deepEqual(loop(1), loop(171));
 console.log('PASS autonomous three-factory production chain and tick equivalence');
+
+// An upgrade changes the rate of the remaining work, never the order price.
+start({ level: 1, housing: true, warehouse: true });
+assert.equal(rail.factoryAction(0, 'build'), null);
+assert.equal(factory().tier, 0);
+const locked = quote();
+sign();
+rail.tick(5);
+assert.equal(factory().processing, 10);
+assert.equal(rail.factoryAction(0, 'upgrade', 0), null);
+assert.equal(factoryStaff(site(0)), 1);
+assert.equal(packingRate(site(0)), 1.25);
+assert.equal(lotSeconds(site(0), 75), 75);
+assert.equal(census(site(0)).seeking, 1);
+assert.equal(factory().processing, 10);
+const budget = balance().credits;
+assert.ok(rail.factoryAction(0, 'upgrade', 0));
+assert.equal(balance().credits, budget);
+rail.tick(2);
+assert.equal(factory().processing, 7.5);
+assert.equal(rail.factoryAction(0, 'upgrade', 1), null);
+assert.equal(packingRate(site(0)), 1.5);
+assert.equal(census(site(0)).seeking, 0);
+assert.ok(rail.factoryAction(0, 'upgrade', 2));
+assert.equal(rail.factoryAction(0, 'racks'), null);
+assert.ok(rail.factoryAction(0, 'racks'));
+assert.equal(storageLimit(site(0)), 14);
+assert.equal(balance().credits, 30);
+assert.deepEqual(factoryAccounts(site(0)), { invested: 150, earned: 0, net: -150, pending: 3 * locked });
+reload();
+assert.equal(factory().tier, 2);
+assert.equal(factory().rate, locked);
+rail.tick(5);
+assert.ok(factory().ready);
+rail.tick(12);
+assert.deepEqual(factoryAccounts(site(0)), { invested: 150, earned: locked, net: locked - 150, pending: 2 * locked });
+rail.factoryAction(0, 'cancel');
+assert.equal(factoryAccounts(site(0)).pending, 0);
+mill(0).input = 13;
+mill(0).output = 14;
+town.prepareImport(town.exportTown())();
+reload();
+assert.equal(mill(0).input, 13);
+assert.equal(mill(0).output, 14);
+assert.equal(marketQuote(rail.get(), 0).space, 1);
+assert.equal(factoryAccounts(site(0)).net, locked - 150);
+console.log('PASS machinery, staffing, work preservation, locked prices, expanded racks and net credits');
+
+// Hiring occurs at the 30s boundary, halfway through the second packing cycle.
+function hiring(steps) {
+  start({ housing: true, time: 10, residents: [{ id: 1 }], factory: { built: true, tier: 1 } });
+  assert.equal(factoryStaff(site(0)), 0);
+  sign();
+  for (let i = 0; i < steps; i++) rail.tick(24 / steps);
+  assert.equal(factoryStaff(site(0)), 1);
+  assert.equal(factory().processing, 5);
+  return factory();
+}
+assert.deepEqual(hiring(1), hiring(24));
+
+start({ ...built, racks: true }, { level: 2, housing: true });
+assert.equal(storageLimit(site(0)), 6);
+assert.ok(rail.factoryAction(0, 'racks'));
+balance().alloy = 0;
+assert.ok(rail.factoryAction(0, 'upgrade', 0));
+assert.equal(factory().tier, 0);
+balance().alloy = 12;
+rail.factoryAction(0, 'upgrade', 0);
+rail.toggleService(1, 0);
+rail.toggleCommuting(1, 0);
+rail.tick(72);
+assert.equal(site(0).incoming, 1);
+assert.equal(factoryStaff(site(0)), 1);
+assert.equal(lotSeconds(site(0), 75), 75);
+reload();
+assert.equal(factoryStaff(site(0)), 1);
+rail.toggleService();
+rail.tick(120);
+assert.equal(factoryStaff(site(0)), 0);
+assert.equal(packingRate(site(0)), 1);
+console.log('PASS timed recruitment, storage prerequisites, funding checks and commuter employment');

@@ -139,3 +139,9 @@ The first milestone adds automated packing factories and three-shipment contract
 Deduct two exports when packing starts. At launch, transfer the locked price to `factory.cargo`, decrement unshipped orders and reserve two downstream slots. The supply loop clears the airborne price and credits the town through `receiveOrder` at delivery. Local reloads preserve active contracts. Imports cancel future orders and keep the factory, committed work, cargo and earnings. The animated crate in `construction.js` follows the same packing timer.
 
 Run `npm run verify:industry` for pricing, production, payments, emergencies and reloads. Run `npm run verify:industry-view` for the Chromium controls and `shots/industry.png`.
+
+### Factory employment, storage and profitability
+
+Factory tiers 0–2 add the same number of operator jobs. `factoryStaff` in `population.js` allocates local and incoming workers. Keep factory operators out of the freight multiplier. `factory.processing` stores remaining work at the base rate. The supply loop applies current packing speed and the regional clock splits at recruitment and commuter boundaries.
+
+Restore racks before validating supply inventories, then restore machine tiers before commuter assignments. `factoryAccounts` derives lifetime credit investment from installed equipment and keeps pending revenue separate. A pre-upgrade factory defaults to tier zero. The industry checks cover mid-order upgrades, worker arrivals and expiry, warehouse imports, net credits, and the dashboard in Chromium.

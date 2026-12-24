@@ -1,4 +1,4 @@
-import { factoryCost, orderSize, restoreIndustry, cancelOrder } from './industry.js';
+import { machinery, rackCost, factoryCost, orderSize, restoreIndustry, cancelOrder } from './industry.js';
 import { jobMatches, reconcileWorkers } from './commuting.js';
 import { nextDeparture, rotateDepartures } from './dispatch.js';
 import { dispatchPolicies, capacity, freeShuttle, maxFleet, spacing, upgrades, trafficBlock } from './transport.js';
@@ -48,15 +48,17 @@ export function regionState(raw, missions) {
   });
   restorePopulation(routes, raw);
   restoreCommunities(routes, raw);
-  restorePassengers(routes, raw);
   routes.forEach((r, i) => {
     for (const key of Object.keys(works)) r[key] = !!r.level && raw?.[i]?.[key] === true;
+    r.racks = r.warehouse && raw[i].factory?.built === true && raw[i].racks === true;
     r.sheltered = raw?.[i]?.sheltered === true;
     r.preparedness = preparednessState(r, raw?.[i]?.preparedness);
     r.development = developmentState(r, raw?.[i]?.development);
   });
   restoreSupply(routes, raw);
   restoreIndustry(routes, raw);
+  // Commuter validation needs the full job count including factory positions.
+  restorePassengers(routes, raw);
   restoreDiplomacy(routes, raw);
   routes.forEach((r, i) => { r.plan = plannerState(r, raw?.[i]?.plan); });
   routes[0].emergency = restoreEmergency(routes, raw?.[0]?.emergency);
@@ -278,6 +280,13 @@ export function createRegion(store) {
       return null;
     }
     if (!f.built) return 'Build a factory first.';
+    if (action === 'upgrade' || action === 'racks') {
+      if (action === 'racks' && !r.warehouse) return 'Build a warehouse in Regional infrastructure.';
+      if (action === 'racks' && r.racks) return 'Warehouse already expanded.';
+      const cost = action === 'upgrade' ? machinery[f.tier]?.cost : rackCost;
+      if (!cost) return 'Fully upgraded.';
+      return Object.entries(cost).some(([item, n]) => balance()[item] < n) ? 'Needs ' + describe(cost) : null;
+    }
     if (action === 'cancel') return f.remaining ? null : 'No pending order.';
     if (action !== 'sign' || f.remaining || f.cargo) return 'Order unavailable.';
     if (!routes[mills[i].to].level) return 'Develop the destination first.';
@@ -293,6 +302,18 @@ export function createRegion(store) {
       pay(factoryCost);
       f.built = true;
       save(name + 'Factory −' + describe(factoryCost));
+    } else if (action === 'upgrade') {
+      if (expected !== f.tier) return 'Factory level changed.';
+      const upgrade = machinery[f.tier];
+      pay(upgrade.cost);
+      f.tier++;
+      reconcileWorkers(routes);
+      routes[i].plan = plannerState(routes[i], routes[i].plan);
+      save(name + upgrade.name + ' −' + describe(upgrade.cost));
+    } else if (action === 'racks') {
+      pay(rackCost);
+      routes[i].racks = true;
+      save(name + 'Warehouse racks −' + describe(rackCost));
     } else if (action === 'cancel') {
       cancelOrder(f);
       save(name + 'Cancelled unshipped orders');
@@ -473,6 +494,12 @@ export function createRegion(store) {
       let step = sheltered < 0 ? dt : Math.min(dt, e.remaining);
       const service = routes[0].service;
       if (service) step = Math.min(step, service.remaining);
+      // A new hire affects only the part of a long tick after their arrival.
+      if (routes.some(r => r.factory.tier)) {
+        for (const r of routes) {
+          if (r.level && !r.sheltered) step = Math.min(step, moveInterval - r.time % moveInterval);
+        }
+      }
       for (const r of routes) {
         for (const job of r.commuters) step = Math.min(step, job.remaining);
       }

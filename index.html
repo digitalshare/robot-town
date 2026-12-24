@@ -87,6 +87,12 @@
           <button id="rail-industry" aria-expanded="false" aria-controls="rail-factories">Factories and contracts</button>
           <div id="rail-factories" hidden>
             <p>Sign at the current price. Factories pack mill exports automatically. Earn credits when each shipment supplies two inputs to the next mill.</p>
+            <button id="rail-profit" aria-expanded="false" aria-controls="rail-accounts">Factory profitability</button>
+            <div id="rail-accounts" hidden>
+              <div class="factory-net">Net credits <strong id="rail-net"></strong></div>
+              <div id="rail-breakdown"></div>
+              <p>Net credits count deliveries minus factory, machinery and rack purchases. Materials, shared infrastructure and unpaid orders are excluded.</p>
+            </div>
             <p id="rail-factory-empty">Develop a settlement to build a factory.</p>
           </div>
           <button id="rail-network" aria-expanded="false" aria-controls="rail-flows">Supply network</button>

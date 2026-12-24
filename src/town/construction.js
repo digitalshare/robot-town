@@ -12,7 +12,7 @@ const lots = {
 
 export function constructionKey(r) {
   const d = r.development;
-  return [r.factory?.built, r.preparedness.level, r.housing, r.workshop, r.substation, r.warehouse, r.plan.key,
+  return [r.factory?.built, r.factory?.tier, r.racks, r.preparedness.level, r.housing, r.workshop, r.substation, r.warehouse, r.plan.key,
     d.project, d.upgradeTime > 0].join('/');
 }
 
@@ -48,6 +48,12 @@ export function buildDistrict(group, x, route, block) {
     block(MAT.orange, cx - .8, 1.92, z + 1.08, 2.4, .14, .1);
     for (let i = 0; i < 3; i++) block(MAT.dark, cx - 1.7 + i * .9, 2.7, z - .4, .5, .35, 1.7);
     block(MAT.dark, cx + .5, .28, z + 1.49, 3.6, .54, .86);
+    for (let i = 0; i < route.factory.tier; i++) {
+      const px = cx + 1.44, pz = z - 1.15 + i * 1.45;
+      block(MAT.dark, px, 1.05, pz, 1.28, 2.1, 1.24);
+      block(MAT.orange, px, 2.2, pz, 1.4, .26, 1.3);
+      block(MAT.cyanSoft, px + .66, 1.55, pz, .06, .42, .88);
+    }
     const load = box(.72, .7, .72, MAT.crate);
     load.name = 'factory-crate';
     group.add(load);
@@ -81,6 +87,12 @@ export function buildDistrict(group, x, route, block) {
         for (let k = 0; k < 3; k++) block(MAT.cyanSoft, cx + side * .7, h + .4 + k * .36, z, .53, .12, .53);
       }
     } else if (key === 'warehouse') {
+      if (route.racks) {
+        for (const y of [2.4, 3.25]) {
+          block(MAT.dark, cx, y, z, 2.9, .15, 2.8);
+          for (const side of [-1, 1]) block(MAT.crate, cx + side * .65, y + .44, z, 1.1, .72, 2.3);
+        }
+      }
       block(MAT.dark, cx, .9, z + 1.68, 2, 1.8, .1);
       for (const side of [-1, 1]) block(MAT.crate, cx + side * .55, .45, z + 2.15, .9, .9, .9);
     } else {

@@ -1,4 +1,4 @@
-import { startPacking, loadOrder, settleOrder } from './industry.js';
+import { packingRate, startPacking, loadOrder, settleOrder } from './industry.js';
 import { mills } from './mills.js';
 import { advanceEmergency, affected, incidentActive } from './emergencies.js';
 import { advanceCouncil } from './regionalCouncil.js';
@@ -12,7 +12,7 @@ export const haulTime = 12;
 export const expressTime = 8;
 export const depotTime = 20;
 export const capacity = 6;
-export const storageLimit = r => r.warehouse ? capacity + 4 : capacity;
+export const storageLimit = r => r.warehouse ? capacity + (r.racks ? 8 : 4) : capacity;
 export const serviceTime = 60;
 export const kitYield = 8;
 
@@ -140,7 +140,7 @@ export function advanceSupply(routes, dt, onDispatch, onArrival) {
       }
       if (!r.sheltered && r !== paused) {
         if (startPacking(r)) changed = true;
-        if (r.factory?.processing) step = Math.min(step, r.factory.processing);
+        if (r.factory?.processing) step = Math.min(step, r.factory.processing / packingRate(r));
       }
       if (s.building) step = Math.min(step, s.building);
       if (s.transit) step = Math.min(step, s.transit);
@@ -150,7 +150,7 @@ export function advanceSupply(routes, dt, onDispatch, onArrival) {
       if (!r.level) continue;
       const s = r.supply;
       if (!r.sheltered && r !== paused && r.factory?.processing) {
-        r.factory.processing -= step;
+        r.factory.processing -= step * packingRate(r);
         if (r.factory.processing <= 1e-8) {
           r.factory.processing = 0;
           r.factory.ready = true;
