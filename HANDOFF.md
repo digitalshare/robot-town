@@ -111,3 +111,9 @@ Restore legacy `journey.id` as a one-element `journey.ids` list. Count arrivals 
 The first pair in `routes[0].service` owns the next departure. Its `queue` contains the other pairs in order. Old single routes restore with an empty queue. Each departure moves the reversed pair to the back. Adding or removing a pair preserves the shared countdown. The simulation rechecks eligibility before charging the fare.
 
 `passengerTerminal.js` supplies the batched concourse geometry and queue positions. `railway.js` moves local resident meshes into the waiting area for the final eight seconds. At dispatch the shuttle takes over those positions. Its boarding and arrival animations derive from elapsed time so they resume after reload. A closed destination keeps riders in the cabin. Run both passenger checks for route rotation, gate alignment, emergency holds, camera controls and save compatibility.
+
+### Intercity commuting
+
+A scheduled pair may opt into commuter priority in both directions. `src/town/commuting.js` matches local job seekers to positions beyond the destination’s bed capacity. A successful arrival starts a 120-second assignment. The home settlement owns `commuters`. Rebuild `incoming` from validated assignments so the same worker never fills two jobs. The regional tick splits at expiry, before processing any renewal arriving at the same instant.
+
+Older schedules default to social trips. An in-flight `journey.workers` list is restricted to the paid manifest. Imports preserve paid trips and active assignments while clearing future dispatch permissions. Run `npm run verify:commuting` and `npm run verify:passengers-view`. The latter captures `shots/commuting.png`.

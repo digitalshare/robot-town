@@ -1372,5 +1372,5 @@ select.object-field__input optgroup {
 #rail-passengers, #rail-travel :is(select, button) { width: 100%; margin-top: 6px; }
 #rail-travel { padding: 10px; margin: 8px 0; border: 1px solid #389c9d; border-radius: 10px; background: #12303d; }
 #rail-booking label { display: block; margin-top: 8px; font-size: 12px; }
-#rail-timetable { white-space: pre-line; }
+#rail-timetable, #rail-assignments { white-space: pre-line; }
 #rail-travel progress { margin-top: 8px; }

@@ -154,6 +154,16 @@ The trip takes 32 simulation seconds, including two seconds to board, ten second
 
 Travelers keep their housing and employment. They cannot migrate or join home gatherings while away and do not count toward local shelter occupancy. Saving and reloading or importing a town resumes a valid trip without repeating the fare or introduction. Older saves start with an idle shuttle and zero visits.
 
+### Intercity commuting
+
+Schedule a route, then turn on **Commuter priority** in **Economy → Regions → Passenger network**. The switch applies to both directions of that pair. Check the outbound and inbound job matches. A settlement with job seekers can supply workers to a partner with more jobs than beds. Local residents and new local hires keep first claim on positions.
+
+The three seats go first to workers renewing assignments, then to new matches, then to social visitors. The normal fare and reserve apply. Manual trips remain social. Arriving commuters meet the delegate and start a 120-second assignment if the job is still available. A closed destination cannot start or renew an assignment.
+
+The passenger panel lists active workers, destinations and remaining time. Commuters keep their original beds and cannot migrate during the assignment. Each fills one job at the destination and contributes the normal 10 percentage points of production speed there. The home settlement counts them as employed elsewhere. New local jobs, new housing at the destination or workshop closures can end an assignment early.
+
+A single route can renew assignments continuously. Skipped departures and additional routes can leave gaps between shifts. Turning off priority stops new bookings for work. Paid journeys and current assignments continue. Older schedules start with priority off.
+
 ## Regional emergencies
 
 Build an outpost, open **Economy → Regions** and choose **Enable emergencies**. The first dust storm warning starts immediately. The Economy button shows the countdown even when the panel is closed. The regional panel names the affected settlement and available responders.
@@ -300,6 +310,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
 - `npm run verify:cascade-view` checks a downstream warning, evacuation, dispatch and the history dashboard in Chromium.
 - `npm run verify:preparedness-view` checks station construction, upgrades, policy selection and automatic response in Chromium.
+- `npm run verify:commuting` checks job matching, capacity, production, renewal, expiry, closures and saves.
 - `npm run verify:passengers` checks schedules, demand, capacity, fares, flight timing, bonds, migration, emergencies and save compatibility.
 - `npm run verify:passengers-view` checks booking, itinerary and shuttle camera controls in Chromium.
 - `npm run verify:emergencies` checks hazard rotation, supply timing, stock protection, response permissions and saves.

@@ -9,7 +9,7 @@ const town = createTownStore({ getItem: () => null, setItem: (key, value) => { f
 const state = town.getState();
 for (const site of state.missions.regions) site.mapped = true;
 state.region[0] = { level: 2, trips: 1 };
-state.region[1] = { level: 1 };
+state.region[1] = { level: 1, trips: 2 };
 state.region[2] = { level: 1 };
 town.save();
 const server = await createServer({ server: { host: '127.0.0.1', port: 5224, hmr: false } });
@@ -31,6 +31,10 @@ try {
     document.querySelector('#rail-travel').scrollIntoView({ block: 'center' });
   });
   assert.match(await page.locator('#rail-timetable').innerText(), /Copper Ridge → Relay Basin · 3 interested · 3 seats/);
+  await page.locator('#rail-commuting').evaluate(node => node.click());
+  assert.equal(await page.locator('#rail-commuting').getAttribute('aria-pressed'), 'true');
+  assert.match(await page.locator('#rail-matches').innerText(), /1 outbound · 0 inbound/);
+  await page.screenshot({ path: 'shots/commuting.png' });
   await page.evaluate(() => {
     const select = document.querySelector('#rail-destination');
     select.value = '2';
@@ -44,6 +48,7 @@ try {
     select.value = '1';
     select.dispatchEvent(new Event('change'));
   });
+  assert.equal(await page.locator('#rail-commuting').getAttribute('aria-pressed'), 'true');
   await page.locator('#rail-board-passenger').evaluate(node => node.click());
   await page.locator('#rail-passenger-service').evaluate(node => node.click());
   assert.match(await page.locator('#rail-timetable').innerText(), /Copper Ridge → Glass Flats/);

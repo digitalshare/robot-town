@@ -1,3 +1,4 @@
+import { jobMatches, startAssignments, restoreWorkers } from './commuting.js';
 import { incidentActive } from './emergencies.js';
 import { introduce, contacts, friendship } from './community.js';
 
@@ -15,8 +16,8 @@ export function sameRoute(pair, from, to) {
 
 export function timetable(service) {
   if (!service) return [];
-  const { from, to, slot, queue } = service;
-  return [{ from, to, slot }, ...queue];
+  const { from, to, slot, queue, commute } = service;
+  return [{ from, to, slot, commute }, ...queue];
 }
 
 export function schedule(pairs, remaining = interval) {
@@ -32,7 +33,7 @@ function restoreSchedule(routes, service) {
     if (!pair || !validPair(routes, pair.from, pair.to)) continue;
     const { from, to, slot } = pair;
     if (pairs.some(p => sameRoute(p, from, to))) continue;
-    pairs.push({ from, to, slot: Number.isInteger(slot) && slot >= 0 && slot < 12 ? slot : 0 });
+    pairs.push({ from, to, commute: pair.commute === true, slot: Number.isInteger(slot) && slot >= 0 && slot < 12 ? slot : 0 });
   }
   const time = service.remaining;
   return schedule(pairs, Number.isFinite(time) && time > 0 && time <= interval ? time : interval);
@@ -40,6 +41,7 @@ function restoreSchedule(routes, service) {
 
 export function restorePassengers(routes, raw) {
   routes[0].service = restoreSchedule(routes, raw?.[0]?.service);
+  restoreWorkers(routes, raw);
   let busy = false;
   routes.forEach((r, i) => {
     const saved = raw?.[i], j = saved?.journey;
@@ -53,7 +55,8 @@ export function restorePassengers(routes, raw) {
     if (!ids.length) return;
     const host = j.elapsed >= flightTime && routes.some(site => site.residents.some(bot => bot.id === j.host)) &&
       !ids.includes(j.host) ? j.host : null;
-    r.journey = { to: j.to, ids, elapsed: j.elapsed, host };
+    const workers = ids.filter(id => Array.isArray(j.workers) && j.workers.slice(0, seats).includes(id));
+    r.journey = { to: j.to, ids, workers, elapsed: j.elapsed, host };
     busy = true;
   });
 }
@@ -69,11 +72,12 @@ export function validPair(routes, from, to) {
 
 // Residents seek an introduction, then a friendship. Established friends
 // return less often as their bond deepens, leaving seats for newcomers.
-export function passengerDemand(routes, { from, to, slot }) {
+export function passengerDemand(routes, { from, to, slot, commute }) {
   const round = Math.floor(slot / 2);
   const host = routes[to].government.leader;
-  return routes[from].residents
-    .filter(bot => !routes[from].journey?.ids.includes(bot.id))
+  const workers = commute ? jobMatches(routes, from, to).filter(id => !routes[from].journey?.ids.includes(id)) : [];
+  const visitors = routes[from].residents
+    .filter(bot => !workers.includes(bot.id) && !routes[from].journey?.ids.includes(bot.id))
     .map(({ id }) => {
       const points = contacts(routes, id).find(edge => edge.id === host)?.points ?? 0;
       return { id, points };
@@ -85,6 +89,7 @@ export function passengerDemand(routes, { from, to, slot }) {
     })
     .sort((a, b) => a.points - b.points || a.id - b.id)
     .map(bot => bot.id);
+  return workers.concat(visitors);
 }
 
 export function boardingBlock(routes, from, to, id) {
@@ -112,6 +117,9 @@ export function advancePassenger(routes, home, dt) {
       j.host = destination.government.leader;
       for (const id of j.ids) introduce(home, destination, id);
       home.visits += j.ids.length;
+      if (j.workers.length) startAssignments(routes, home, j);
+    } else {
+      j.workers = [];
     }
     return true;
   }

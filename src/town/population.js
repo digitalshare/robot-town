@@ -15,9 +15,10 @@ export function census(r) {
   const beds = r.level ? baseBeds[r.level] + (r.housing ? 2 : 0) : 0;
   const jobs = r.level ? r.level + Number(r.trips >= 2) + (r.workshop && !r.closed ? 2 : 0) : 0;
   const count = r.residents.length;
-  const employed = Math.min(count, jobs);
-  return { beds, jobs, count, employed, demand: Math.max(0, jobs - beds),
-    openings: Math.min(beds, jobs) - employed, seeking: count - employed };
+  const local = Math.min(count, jobs);
+  const incoming = Math.min(r.incoming || 0, Math.max(0, jobs - beds));
+  return { beds, jobs, count, employed: local + incoming, demand: Math.max(0, jobs - beds - incoming),
+    openings: Math.min(beds, jobs) - local, seeking: Math.max(0, count - local - (r.commuters?.length || 0)) };
 }
 
 function recruit(routes, origin) {
@@ -78,7 +79,7 @@ export function settle(routes, i, sheltered = -1) {
     const locals = new Set(other.residents.map(bot => bot.id));
     for (let j = other.residents.length - 1; j >= (seeking ? employed : 1); j--) {
       const { id } = other.residents[j];
-      if (other.journey?.ids.includes(id)) continue;
+      if (other.journey?.ids.includes(id) || other.commuters?.some(job => job.id === id)) continue;
       const ties = contacts(routes, id);
       const friend = ties.find(edge => destination.has(edge.id));
       const home = ties.find(edge => locals.has(edge.id))?.points || 0;
@@ -108,7 +109,9 @@ export function residentName(bot) {
 // Each bot follows a staggered loop between its berth, shift and the concourse.
 // Both the platform and interior use this same saved simulation clock.
 export function routine(r, slot) {
-  if (r.journey?.ids.includes(r.residents[slot].id)) return { room: 'shuttle', action: 'Intercity visit', position: 0 };
+  const id = r.residents[slot].id;
+  if (r.journey?.ids.includes(id)) return { room: 'shuttle',
+    action: r.journey.workers.includes(id) ? 'Commuting' : 'Intercity visit', position: 0 };
   if (r.sheltered) return { room: 'home', action: 'Sheltering', position: 0 };
   const weight = gatheringWeight(r);
   const task = shift(r, slot);
@@ -121,6 +124,8 @@ export function routine(r, slot) {
 function shift(r, slot) {
   const t = (r.time + r.residents[slot].id * 13) % cycle;
   const employed = slot < census(r).jobs;
+  if (t >= 15 && t < 45 && r.commuters?.some(job => job.id === r.residents[slot].id))
+    return { room: 'commons', action: 'Between shifts', position: .5 };
   if (t < 15) return { room: 'home', action: 'Charging', position: 0 };
   if (t < 19 || (employed && t < 23)) {
     return { room: 'platform', action: employed ? 'To work' : 'To job board', position: (t - 15) / 8 };

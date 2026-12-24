@@ -1,3 +1,4 @@
+import { assignmentTime, jobMatches } from '../town/commuting.js';
 import { lines, autoReserve } from '../town/region.js';
 import { residentName } from '../town/population.js';
 import { timetable as departures, sameRoute, seats, passengerDemand, interval, fare, roundTrip, travelPhase } from '../town/passengers.js';
@@ -16,6 +17,11 @@ export function setupPassengers(find, railway, render) {
   const origin = find('origin'), destination = find('destination'), rider = find('rider');
   const board = find('board-passenger'), bar = find('flight');
   const serviceButton = find('passenger-service'), timetable = find('timetable');
+  const commuting = find('commuting'), matches = find('matches'), assignments = find('assignments');
+  commuting.onclick = () => {
+    railway.toggleCommuting(Number(origin.value), Number(destination.value));
+    render();
+  };
   serviceButton.onclick = () => {
     railway.toggleService(Number(origin.value), Number(destination.value));
     render();
@@ -43,7 +49,21 @@ export function setupPassengers(find, railway, render) {
     options(origin, sites);
     const i = Number(origin.value);
     options(destination, sites.filter(([j]) => j !== i));
-    const selected = departures(service).some(pair => sameRoute(pair, i, Number(destination.value)));
+    const to = Number(destination.value);
+    const selected = departures(service).find(pair => sameRoute(pair, i, to));
+    commuting.hidden = matches.hidden = !selected;
+    if (selected) {
+      commuting.setAttribute('aria-pressed', String(!!selected.commute));
+      commuting.textContent = 'Commuter priority · ' + (selected.commute ? 'On' : 'Off');
+      const outbound = jobMatches(routes, i, to).length;
+      const inbound = jobMatches(routes, to, i).length;
+      matches.textContent = outbound + ' outbound · ' + inbound + ' inbound job matches. ' +
+        'Priority gives workers first seats in both directions for ' + assignmentTime + 's assignments.';
+    }
+    const jobs = routes.flatMap(r => r.commuters.map(job => residentName(job) + ' → ' +
+      lines[job.to].name + ' · ' + Math.ceil(job.remaining) + 's'));
+    assignments.hidden = !jobs.length;
+    assignments.textContent = jobs.length ? 'Active commuters\n' + jobs.join('\n') : '';
     bar.hidden = find('chase').hidden = !trip;
     const count = routes.reduce((sum, r) => sum + r.visits, 0);
     find('visits').textContent = 'Completed visits · ' + count;
@@ -62,7 +82,7 @@ export function setupPassengers(find, railway, render) {
         ' residents choose to travel for ' + fare + ' power total per round trip. Busy or blocked flights are skipped.';
     }
     if (trip) {
-      info.textContent = trip.ids.map(id => residentName({ id })).join(', ') + ' · ' + lines[from].name + ' ↔ ' + lines[trip.to].name +
+      info.textContent = trip.ids.map(id => residentName({ id }) + (trip.workers.includes(id) ? ' (work)' : '')).join(', ') + ' · ' + lines[from].name + ' ↔ ' + lines[trip.to].name +
         ' · ' + travelPhase(trip) + ' · Home in ' + Math.ceil(roundTrip - trip.elapsed) + 's' +
         (trip.host ? ' · Met ' + residentName({ id: trip.host }) + ' (+1 bond each)' : '');
       bar.value = trip.elapsed;
