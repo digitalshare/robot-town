@@ -1,4 +1,4 @@
-# Robot Town handoff — Phase 21 in progress
+# Robot Town handoff through Phase 21
 
 Start with [the simulation guide](SIMULATION.md) for controls, economy rules, save behavior, test coverage and Blender export commands. The app runs in a browser with Three.js, Rapier and Web Audio. Generated geometry is tracked. Blender is optional for normal development.
 
@@ -108,7 +108,7 @@ Restore legacy `journey.id` as a one-element `journey.ids` list. Count arrivals 
 
 ### Passenger terminals and route rotation
 
-The first pair in `routes[0].service` owns the next departure. Its `queue` contains the other pairs in order. Old single routes restore with an empty queue. Each departure moves the reversed pair to the back. Adding or removing a pair preserves the shared countdown. The simulation rechecks eligibility before charging the fare.
+Under fixed rotation the first pair in `routes[0].service` owns the next departure. Its `queue` contains the other pairs in order. Old single routes restore with an empty queue. Each departure moves the reversed pair to the back. Adding or removing a pair preserves the shared countdown. The simulation rechecks eligibility before charging the fare.
 
 `passengerTerminal.js` supplies the batched concourse geometry and queue positions. `railway.js` moves local resident meshes into the waiting area for the final eight seconds. At dispatch the shuttle takes over those positions. Its boarding and arrival animations derive from elapsed time so they resume after reload. A closed destination keeps riders in the cabin. Run both passenger checks for route rotation, gate alignment, emergency holds, camera controls and save compatibility.
 
@@ -125,3 +125,9 @@ Open **Economy → Regions → Passenger network → Transport dashboard**. `src
 Each home can have one paid journey. Each destination reserves one arrival pad per active trip. Resolve returning travelers before selecting hosts for simultaneous arrivals. The camera follows the selected craft. The second shuttle adds a separate arrivals concourse at every developed site, so buy it between flights.
 
 Run `npm run verify:shuttle-fleet` for purchases, capacity, simultaneous flights, gate conflicts and reloads. `npm run verify:passengers-view` covers the dashboard and camera selection and captures `shots/transport.png`.
+
+### Dispatch policies and commuter reliability
+
+`src/town/dispatch.js` provides the same read-only departure forecast to the timetable, the 3D queue and the regional tick. Reevaluate candidates at dispatch. Adaptive policies can substitute a ready scheduled pair without adding a slot. Persist each pair’s wait counter and advance idle directions to avoid freezing social demand. The dashboard reports successful route substitutions and resolved work trips.
+
+Count missed work requests at a skipped departure or when a rider loses a match at arrival. Only a started or renewed assignment counts as fulfilled. Older saves and imports select fixed rotation. Imports also clear scheduled spending. Run `npm run verify:dispatch` for selection, fairness, congestion, statistics and save behavior.

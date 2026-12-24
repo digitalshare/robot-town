@@ -15,8 +15,8 @@ export function sameRoute(pair, from, to) {
 
 export function timetable(service) {
   if (!service) return [];
-  const { from, to, slot, queue, commute } = service;
-  return [{ from, to, slot, commute }, ...queue];
+  const { from, to, slot, queue, commute, wait } = service;
+  return [{ from, to, slot, commute, wait }, ...queue];
 }
 
 export function schedule(pairs, remaining = interval) {
@@ -32,7 +32,8 @@ function restoreSchedule(routes, service) {
     if (!pair || !validPair(routes, pair.from, pair.to)) continue;
     const { from, to, slot } = pair;
     if (pairs.some(p => sameRoute(p, from, to))) continue;
-    pairs.push({ from, to, commute: pair.commute === true, slot: Number.isInteger(slot) && slot >= 0 && slot < 12 ? slot : 0 });
+    const wait = Number.isInteger(pair.wait) && pair.wait >= 0 && pair.wait <= 2 ? pair.wait : 0;
+    pairs.push({ from, to, wait, commute: pair.commute === true, slot: Number.isInteger(slot) && slot >= 0 && slot < 12 ? slot : 0 });
   }
   const time = service.remaining;
   return schedule(pairs, Number.isFinite(time) && time > 0 && time <= interval ? time : interval);
@@ -122,6 +123,7 @@ export function advancePassenger(routes, home, dt) {
   j.elapsed += dt;
   if (outbound && j.elapsed >= flightTime - 1e-8) {
     j.elapsed = flightTime;
+    const requested = j.workers.length;
     if (!closed(routes, j.to)) {
       j.arrived = true;
       const destination = routes[j.to];
@@ -137,6 +139,8 @@ export function advancePassenger(routes, home, dt) {
     } else {
       j.workers = [];
     }
+    home.traffic[j.to].assigned += j.workers.length;
+    home.traffic[j.to].missed += requested - j.workers.length;
     return true;
   }
   if (j.elapsed >= roundTrip - 1e-8) {

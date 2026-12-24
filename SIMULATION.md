@@ -142,7 +142,7 @@ Use **View site** to watch scaffolds, moving hoists and rising walls on the exte
 
 Develop two settlements and open **Economy → Regions → Passenger network**. Choose the departure site, destination and resident. Manual bookings send one resident on the shared shuttle. Booking costs 3 power and requires at least 40 power to remain. Select **Follow passenger shuttle** to watch the trip. Press Escape to leave the camera without interrupting travel.
 
-Choose **Schedule selected route** to let residents travel automatically. Repeat for each pair of developed settlements, up to three routes. The starting fleet offers one departure every 60 simulation seconds. Routes take turns and each reverses direction after its slot, even if skipped. With all three routes active and one shuttle, each pair gets a slot every 180 seconds. Each scheduled round trip initially carries up to three residents for 3 power total. The timetable shows current interest. The shuttle skips a departure at no cost if nobody wants to go, no shuttle or gate is available, either site is closed or the reserve would be breached.
+Choose **Schedule selected route** to let residents travel automatically. Repeat for each pair of developed settlements, up to three routes. The starting fleet offers one departure every 60 simulation seconds. With fixed rotation, routes take turns and each reverses direction after its slot, even if skipped. With all three routes active and one shuttle, each pair gets a slot every 180 seconds. Each scheduled round trip initially carries up to three residents for 3 power total. The timetable shows current interest. The shuttle skips a departure at no cost if nobody wants to go, no shuttle or gate is available, either site is closed or the reserve would be breached.
 
 Residents with the weakest ties to the destination delegate get seats first. Residents seek introductions and friendships on every departure from home. Friends request a visit every second opportunity, then every third once they have five bond points. At 99 points they stop requesting visits. Each rider who meets the delegate counts as one completed visit.
 
@@ -161,6 +161,18 @@ Open **Passenger network → Transport dashboard** to buy upgrades and check dem
 Expand a terminal for 30 credits and 3 alloy. Expand both ends of a route to increase scheduled capacity from three to five. Manual bookings still send one resident. Each settlement can originate one active trip and receive one other trip at a time. Both gates remain reserved until the round trip ends. Select an active flight to see its passengers or follow its shuttle. If the destination delegate is traveling, a resident present at the site hosts the visitors. An empty site grants no introduction.
 
 Route cards show interest for the next scheduled direction. Lifetime totals combine both directions. Flights and boarded passengers count at departure. Arrivals count people who reach an open destination. Left behind counts excess requests on scheduled flights that departed. Skips count unused slots, with busy shuttles or gates shown separately when there was demand. Older saves begin with one shuttle, standard terminals and no historical traffic data. Paid trips resume and imports retain purchased hardware.
+
+### Dispatch policies
+
+Choose a **Dispatch policy** in the transport dashboard. The policy only affects routes you schedule. Slot spacing, fares and the power reserve stay the same.
+
+- **Fixed rotation** follows the timetable in order. This is the default for earlier saves and imports.
+- **Passenger demand** chooses the available route that can board the most riders. Longer queues break ties.
+- **Commuter reliability** prioritizes renewals, then other job matches on routes with commuter priority. Passenger demand breaks ties.
+
+The two adaptive policies can substitute a ready route when a gate is busy, a site closes or nobody wants to travel. A ready pair that has waited two slots gets priority, with ties settled in queue order. An idle direction with no interest and no departing flight reverses after two passes so the opposite direction can attract riders. The forecast can change until dispatch. A route switch counts when a substitute flight launches.
+
+Network and route reliability show fulfilled work trips divided by resolved requests. A scheduled job match counts as fulfilled when a worker starts or renews the assignment. Missed requests include skipped departures, insufficient seats, closed destinations and jobs that disappeared before arrival. A deferred route is still waiting. In-flight requests enter the calculation at arrival.
 
 ### Intercity commuting
 
@@ -318,6 +330,7 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.
 - `npm run verify:cascade-view` checks a downstream warning, evacuation, dispatch and the history dashboard in Chromium.
 - `npm run verify:preparedness-view` checks station construction, upgrades, policy selection and automatic response in Chromium.
+- `npm run verify:dispatch` checks policy ranking, congestion, fairness and commuter outcomes.
 - `npm run verify:shuttle-fleet` checks transport purchases, capacity, concurrent flights, gate reservations, statistics and saves.
 - `npm run verify:commuting` checks job matching, capacity, production, renewal, expiry, closures and saves.
 - `npm run verify:passengers` checks schedules, demand, capacity, fares, flight timing, bonds, migration, emergencies and save compatibility.

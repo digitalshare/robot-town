@@ -1,5 +1,6 @@
 import { jobMatches, reconcileWorkers } from './commuting.js';
-import { capacity, freeShuttle, maxFleet, spacing, upgrades, trafficBlock } from './transport.js';
+import { nextDeparture, rotateDepartures } from './dispatch.js';
+import { dispatchPolicies, capacity, freeShuttle, maxFleet, spacing, upgrades, trafficBlock } from './transport.js';
 import { timetable, sameRoute, schedule, passengerDemand, validPair, restorePassengers, fare, boardingBlock, advancePassenger, flightTime, roundTrip } from './passengers.js';
 import { incidentActive, restoreEmergency, toggleHazards, respond, hazards, facilities, policies, preparednessState } from './emergencies.js';
 import { restoreCouncil, resolution } from './regionalCouncil.js';
@@ -369,20 +370,32 @@ export function createRegion(store) {
     pair.commute = !pair.commute;
     save();
   }
+  function setDispatchPolicy(policy) {
+    if (store.conflict || typeof policy !== 'string' || !Object.hasOwn(dispatchPolicies, policy)) return;
+    const network = get()[0];
+    network.dispatchPolicy = policy;
+    if (network.service && policy === 'fixed') {
+      for (const pair of [network.service, ...network.service.queue]) pair.wait = 0;
+    }
+    save();
+  }
   function scheduledDeparture(service) {
     const { from, to } = service;
     const routes = get(), stats = routes[from].traffic[to];
     const demand = passengerDemand(routes, service);
     const ids = demand.slice(0, capacity(routes, from, to));
-    const workers = service.commute ? jobMatches(get(), from, to).filter(id => ids.includes(id)) : [];
-    // Every slot rotates, including skips. Keep each pair's demand cycle independent.
-    get()[0].service = schedule([...service.queue, { from: to, to: from, commute: service.commute, slot: (service.slot + 1) % 12 }], spacing(routes));
-    if (!ids.length || passengerCheck(from, to, ids[0])) {
+    const requests = service.commute ? jobMatches(routes, from, to).filter(id => demand.includes(id)) : [];
+    const workers = requests.filter(id => ids.includes(id));
+    const skipped = !ids.length || !!passengerCheck(from, to, ids[0]);
+    rotateDepartures(routes, service, skipped);
+    if (skipped) {
       stats.skipped++;
+      stats.missed += requests.length;
       if (ids.length && trafficBlock(routes, from, to)) stats.blocked++;
       save();
       return;
     }
+    stats.missed += requests.length - workers.length;
     stats.overflow += demand.length - ids.length;
     depart(from, to, ids, workers);
   }
@@ -438,7 +451,7 @@ export function createRegion(store) {
       }
       if (service) service.remaining -= step;
       // Persist the timetable and passenger movement at the same instant.
-      if (service && service.remaining <= 1e-8) scheduledDeparture(service);
+      if (service && service.remaining <= 1e-8) scheduledDeparture(nextDeparture(routes));
       else if (changed || landed || expiring) save();
       dt -= step;
     }
@@ -507,5 +520,5 @@ export function createRegion(store) {
     }
     return changed;
   }
-  return { get, upgradeCheck, upgradeTransport, toggleCommuting, toggleService, passengerCheck, boardPassenger, evacuate, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
+  return { get, setDispatchPolicy, upgradeCheck, upgradeTransport, toggleCommuting, toggleService, passengerCheck, boardPassenger, evacuate, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
 }

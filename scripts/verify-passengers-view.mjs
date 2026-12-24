@@ -57,6 +57,10 @@ try {
   });
   assert.match(await page.locator('#rail-frequency').innerText(), /30s/);
   assert.match(await page.locator('#rail-performance').innerText(), /3 interested \/ 5 seats/);
+  await page.locator('#rail-dispatch-policy').selectOption('work');
+  assert.match(await page.locator('#rail-dispatch-note').innerText(), /renewals/);
+  assert.match(await page.locator('#rail-timetable').innerText(), /Forecast in/);
+  assert.match(await page.locator('#rail-reliability').innerText(), /No resolved work trips/);
   await page.screenshot({ path: 'shots/transport.png' });
   await page.locator('#rail-dashboard').evaluate(node => node.click());
   await page.locator('#rail-board-passenger').evaluate(node => node.click());

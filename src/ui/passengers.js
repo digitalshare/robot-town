@@ -1,3 +1,4 @@
+import { nextDeparture } from '../town/dispatch.js';
 import { setupTransport } from './transport.js';
 import { capacity, spacing, freeShuttle } from '../town/transport.js';
 import { assignmentTime, jobMatches } from '../town/commuting.js';
@@ -49,7 +50,7 @@ export function setupPassengers(find, railway, render) {
     active.hidden = flights.length < 2;
     const from = Number(active.value);
     const trip = routes[from]?.journey;
-    const service = routes[0].service;
+    const service = panel.hidden ? routes[0].service : nextDeparture(routes);
     toggle.textContent = 'Passenger network' + (trip ? ' · ' + travelPhase(trip) : service ? ' · Scheduled' : '');
     if (panel.hidden) return;
     dashboard(routes);
@@ -84,11 +85,12 @@ export function setupPassengers(find, railway, render) {
     if (service) {
       const demand = passengerDemand(routes, service);
       const block = demand.length ? railway.passengerCheck(service.from, service.to, demand[0]) : 'No demand';
-      timetable.textContent = 'Next in ' + Math.ceil(service.remaining) + 's · ' + lines[service.from].name +
+      const adaptive = routes[0].dispatchPolicy !== 'fixed';
+      timetable.textContent = (adaptive ? 'Forecast in ' : 'Next in ') + Math.ceil(service.remaining) + 's · ' + lines[service.from].name +
         ' → ' + lines[service.to].name + ' · ' + demand.length + ' interested · ' + capacity(routes, service.from, service.to) + ' seats · ' +
         fare + ' power per flight' + (block ? ' · ' + block : '') +
-        service.queue.map((pair, index) => '\nIn ' + (Math.ceil(service.remaining) + (index + 1) * interval) +
-          's · ' + lines[pair.from].name + ' → ' + lines[pair.to].name).join('');
+        service.queue.map((pair, index) => (adaptive ? '\nWaiting · ' :
+          '\nIn ' + (Math.ceil(service.remaining) + (index + 1) * interval) + 's · ') + lines[pair.from].name + ' → ' + lines[pair.to].name).join('');
     } else if (sites.length >= 2) {
       timetable.textContent = 'One departure every ' + interval + 's. Up to ' + capacity(routes, i, to) +
         ' residents choose to travel for ' + fare + ' power total per round trip. Busy or blocked flights are skipped.';

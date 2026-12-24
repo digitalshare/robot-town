@@ -1,3 +1,4 @@
+import { nextDeparture } from './dispatch.js';
 import { passengerTerminal, arrivalOffset, deck, gateX, waitingZ } from './passengerTerminal.js';
 import { capacity } from './transport.js';
 import { passengerDemand } from './passengers.js';
@@ -176,7 +177,8 @@ export function createRailway(store, parent) {
   }
   function update(dt = 0) {
     marker.visible = false;
-    const routes = region.get(), service = routes[0].service;
+    const routes = region.get();
+    const service = routes[0].service?.remaining <= 8 ? nextDeparture(routes) : null;
     while (shuttles.length < routes[0].fleet) {
       const craft = passengerShuttle(lines, height, shuttles.length);
       shuttles.push(craft);
@@ -184,7 +186,7 @@ export function createRailway(store, parent) {
     }
     for (const craft of shuttles) craft.update(routes, dt);
     let waiting = [];
-    if (service && service.remaining <= 8) {
+    if (service) {
       const ids = passengerDemand(routes, service);
       if (ids.length && !region.passengerCheck(service.from, service.to, ids[0])) waiting = ids.slice(0, capacity(routes, service.from, service.to));
     }

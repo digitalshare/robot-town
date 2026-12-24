@@ -399,6 +399,7 @@ export function createTownStore(storage = globalThis.localStorage) {
       next.missions.auto = false;
       next.region[0].emergency.enabled = false;
       next.region[0].service = null;
+      next.region[0].dispatchPolicy = 'fixed';
       for (const route of next.region) {
         route.auto = false;
         route.preparedness.policy = 'manual';
