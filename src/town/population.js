@@ -11,14 +11,29 @@ export const moveInterval = 30;
 export const cycle = 60;
 export const baseBeds = [0, 1, 3, 5];
 
+export function localJobs(r) {
+  return r.level ? r.level + Number(r.trips >= 2) + (r.workshop && !r.closed ? 2 : 0) : 0;
+}
+
 export function census(r) {
   const beds = r.level ? baseBeds[r.level] + (r.housing ? 2 : 0) : 0;
-  const jobs = r.level ? r.level + Number(r.trips >= 2) + (r.workshop && !r.closed ? 2 : 0) : 0;
+  const jobs = localJobs(r) + (r.factory?.tier || 0);
   const count = r.residents.length;
   const local = Math.min(count, jobs);
   const incoming = Math.min(r.incoming || 0, Math.max(0, jobs - beds));
   return { beds, jobs, count, employed: local + incoming, demand: Math.max(0, jobs - beds - incoming),
     openings: Math.min(beds, jobs) - local, seeking: Math.max(0, count - local - (r.commuters?.length || 0)) };
+}
+
+export function factoryStaff(r) {
+  if (!r.factory?.tier) return 0;
+  // Locals fill the original jobs first. Incoming workers cover jobs
+  // beyond the last bed, including industrial posts at the end of the roster.
+  const { beds, count } = census(r);
+  const base = localJobs(r);
+  const local = Math.max(0, count - base);
+  const inbound = Math.max(0, (r.incoming || 0) - Math.max(0, base - beds));
+  return Math.min(r.factory.tier, local + inbound);
 }
 
 function recruit(routes, origin) {
@@ -140,5 +155,7 @@ function shift(r, slot) {
 export function lotSeconds(r, base) {
   // The first operator maintains the original Phase 14 production rate.
   const civicBonus = r.supply.batches >= civicTarget ? .15 : 0;
-  return base / (1 + civicBonus + .1 * Math.max(0, census(r).employed - 1));
+  // Packing staff accelerate factory work only.
+  const freightStaff = census(r).employed - factoryStaff(r);
+  return base / (1 + civicBonus + .1 * Math.max(0, freightStaff - 1));
 }

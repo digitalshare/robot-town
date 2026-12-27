@@ -48,7 +48,7 @@ Each stage adds one lot. **Send train** spends one local lot, 4 power (3 with a 
 
 ## Living cities
 
-In **Economy → Regions**, develop a mapped site to welcome the first operator. Each site tracks its own beds, filled jobs and housing shortage. Outposts, settlements and trade hubs provide 1, 3 and 5 beds respectively and 1, 2 and 3 base jobs. Completing the second freight round trip adds one permanent job. Each employed resident after the first increases local production speed by 10%. Freight costs and returns stay the same.
+In **Economy → Regions**, develop a mapped site to welcome the first operator. Each site tracks its own beds, filled jobs and housing shortage. Outposts, settlements and trade hubs provide 1, 3 and 5 beds respectively and 1, 2 and 3 base jobs. Completing the second freight round trip adds one permanent job. Each filled non-factory job after the first increases freight production speed by 10%. Factory operators speed up packing. Freight costs and returns stay the same.
 
 - **Dormitory** adds two beds for 30 credits and 3 alloy. **Workshop** adds two jobs for 40 credits, 4 alloy and 1 good. Each can be built once per site. Closing a workshop suspends its jobs. Reopening is free.
 - Every 30 active seconds a site with both a spare bed and an open job welcomes one robot. Job seekers elsewhere in the region move first. If no regional worker wants to move, a new resident arrives from the frontier. Check the ledger for arrivals. A resident without work keeps their berth until another site has room.
@@ -180,7 +180,7 @@ Schedule a route, then turn on **Commuter priority** in **Economy → Regions �
 
 Seats go first to workers renewing assignments, then to new matches, then to social visitors. The normal fare and reserve apply. Manual trips remain social. Arriving commuters meet the delegate and start a 120-second assignment if the job is still available. A closed destination cannot start or renew an assignment.
 
-The passenger panel lists active workers, destinations and remaining time. Commuters keep their original beds and cannot migrate during the assignment. Each fills one job at the destination and contributes the normal 10 percentage points of production speed there. The home settlement counts them as employed elsewhere. New local jobs, new housing at the destination or workshop closures can end an assignment early.
+The passenger panel lists active workers, destinations and remaining time. Commuters keep their original beds and cannot migrate during the assignment. Each fills one job at the destination and contributes the corresponding freight or factory speed bonus. The home settlement counts them as employed elsewhere. New local jobs, new housing at the destination or workshop closures can end an assignment early.
 
 A single route can renew assignments continuously. Skipped departures and additional routes can leave gaps between shifts. Turning off priority stops new bookings for work. Paid journeys and current assignments continue. Older schedules start with priority off.
 
@@ -203,7 +203,7 @@ After a response or natural recovery, the next scheduled warning comes after 120
 
 ### Cascades and evacuation
 
-During a regional emergency, check **Economy → Regions** for the name of any settlement at risk downstream. If the outage ends naturally, the same hazard spreads along an active auto-send or barter link when the destination has no inputs and no cargo is on its way. The destination receives a fresh 20-second warning. This secondary incident cannot spread again. Dispatching a response, replenishing the destination, evacuating the affected settlement or stopping future emergencies prevents the cascade.
+During a regional emergency, check **Economy → Regions** for the name of any settlement at risk downstream. If the outage ends naturally, the same hazard spreads along an active auto-send, barter or factory contract link when the destination has no inputs and no cargo is on its way. The destination receives a fresh 20-second warning. This secondary incident cannot spread again. Dispatching a response, replenishing the destination, evacuating the affected settlement or stopping future emergencies prevents the cascade.
 
 Choose **Evacuate to sheltered bays** during a warning or outage to send everyone at the affected site to their assigned berths. The mill, gatherings and migration pause until the incident ends. Residents keep their jobs, homes and relationships. Routine kit service, trains and airborne cargo continue. You can still send a response to end the evacuation early. Residents resume their routines automatically at the all-clear.
 
@@ -224,6 +224,42 @@ You can still send kits manually during the warning. When it ends, automatic dis
 
 Backup systems work under every policy. The outage length is set at impact. Installing backup systems during an outage leaves the current timer unchanged. Reloading keeps stations and policies. Importing keeps buildings and resets every policy to **Manual**.
 
+## Factories and intercity contracts
+
+Open **Economy → Regions → Factories and contracts**. Build one factory per developed site for 45 credits, 4 alloy and 1 good. Develop the destination and disable auto-send and barter on the shipping link before signing. A contract covers three shipments. The offered price per shipment is the local two-export sale price plus 4 credits and up to 3 more for residents missing service at the destination. Signing locks the price for all three deliveries.
+
+| Factory site | Exports packed | Product | Receiving mill |
+| --- | --- | --- | --- |
+| Copper Ridge | 2 alloy | Alloy coils | Relay Basin |
+| Relay Basin | 2 goods | Component kits | Glass Flats |
+| Glass Flats | 2 power | Power cells | Copper Ridge |
+
+The factory takes two exports when it starts a package. Base packing takes 15 active seconds and pauses during evacuation or a local tremor. The drone waits for two free input slots and storm clearance. Each shipment delivers two inputs to the next mill after 12 seconds, or 8 with a joint depot. **Supply network → Follow cargo drone** tracks the flight. On arrival the town receives the locked price and a ledger entry. Contract deliveries do not count as paid train trips.
+
+**Cancel unshipped orders** stops new packages and launches. A package already in production finishes and waits for the next contract. Airborne shipments still deliver and pay once. Reloading resumes contracts. Importing a town cancels unshipped orders while preserving buildings, work in progress, packed stock, airborne deliveries and earnings. Older saves start without factories.
+
+### Industrial employment and upgrades
+
+In **Factories and contracts**, select an upgrade on a built factory. The basic line works automatically. Each machine adds a job that can be filled by a local resident or an incoming commuter. Existing freight and workshop jobs take priority.
+
+| Purchase | Cost | Effect |
+| --- | --- | --- |
+| Packing press | 30 credits and 3 alloy | First operator job |
+| Robotic loader | 50 credits, 5 alloy and 1 good | Second operator job after the press |
+| Warehouse racks | 25 credits and 2 alloy | Four extra input slots and four extra export slots |
+
+Each filled factory job adds 25 percentage points to packing speed. Zero, one and two operators take 15, 12 and 10 seconds per package respectively. Staffing changes affect only the remaining work. Order prices and shipment sizes stay fixed. To expand storage, first build the warehouse under **Regional infrastructure**.
+
+Open **Factory profitability** for regional and site totals. Net credits equal delivered contract earnings minus the credit cost of each factory, its machinery and its racks. Pending revenue includes signed shipments and cargo in flight. It enters earnings on delivery. Materials, shared warehouse construction and other town expenses are excluded. Older factories keep their existing earnings and start with no upgrades.
+
+### Automatic contracts and shortages
+
+Under **Factories and contracts**, choose **Auto-renew** and set a minimum of 9–19 credits per shipment. An idle factory signs its first qualifying offer automatically. After the last shipment arrives, it checks the latest bid for another three shipments. A lower bid keeps the factory waiting. Turn off auto-send and barter first.
+
+Changing the minimum or choosing **Off** leaves signed orders intact. **Cancel orders and auto-renew** also cancels unshipped orders. Local saves remember the minimum. Older saves and imported towns default to **Off**.
+
+The forecast shows how many unshipped packages the site can finish with current supplies. An idle factory previews the next order. Packing time includes mill work and assumes steady staffing and immediate dispatch. Incoming materials, interruptions and delivery time are excluded. A shortage names the missing input and quantity. The section header counts affected sites with active orders or automation.
+
 ## Regional supply network
 
 Under **Economy → Regions → Supply network**, use **Auto-send** on each developed link. All three links together keep the mills supplied. Regional transfers run independently of paid trains. Automatic dispatch uses no town resources and earns no freight trips.
@@ -234,7 +270,7 @@ Under **Economy → Regions → Supply network**, use **Auto-send** on each deve
 | Relay Basin | 1 alloy | 2 goods | Glass Flats |
 | Glass Flats | 1 good | 2 power | Copper Ridge |
 
-Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots, or ten with a warehouse. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A standard cargo flight takes 12 seconds. Choose **Follow cargo drone** on the sending card during flight. The camera returns to the map on delivery or when you press Escape. Saved flights resume from their recorded position. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
+Each new or legacy mill starts with two inputs. A batch takes 30 active seconds. Input and output each have six storage slots, ten with a warehouse or fourteen with warehouse racks. Production waits for inputs or space. With dispatch enabled, a mill sends two units when its destination has at least two free input slots. A standard cargo flight takes 12 seconds. Choose **Follow cargo drone** on the sending card during flight. The camera returns to the map on delivery or when you press Escape. Saved flights resume from their recorded position. Stopping dispatch lets it finish. Reloads preserve transfers and automation. Imports preserve shipments but switch off future dispatches. Production and transfers pause offline.
 
 ### Barter agreements and joint depots
 
@@ -325,6 +361,8 @@ Local dispatch works offline. **Ask AI for next job** sends the selected robot's
 - `npm run verify:construction` checks the infrastructure board, stage permissions and the exterior construction view in Chromium.
 - `npm run verify:planning` covers stage gates, infrastructure, construction animation, demand, competing plans, reserves, cancellation, manual overrides, reloads and import safety.
 - `npm run verify:barter-view` exercises the agreement and depot controls in Chromium.
+- `npm run verify:industry` checks factory costs, pricing, contract deliveries, supply interruptions, cancellations and saves.
+- `npm run verify:industry-view` checks the factory panel, construction, signing and cancellation in Chromium.
 - `npm run verify:supply` checks barter, joint depots, supply cycles, capacity, regional prices, resident upkeep, drone recovery, growth, migration and paid freight across reloads.
 - `npm run verify:population` checks legacy residents, employment, housing, migration, freight and transfers.
 - `npm run verify:city` uses Chromium to check a regional purchase, cargo drone camera, cutaway controls, workshop and reload.

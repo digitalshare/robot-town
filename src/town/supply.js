@@ -1,17 +1,18 @@
+import { orderSize, packingTime, packingRate, startPacking, loadOrder, settleOrder } from './industry.js';
 import { mills } from './mills.js';
 import { advanceEmergency, affected, incidentActive } from './emergencies.js';
 import { advanceCouncil } from './regionalCouncil.js';
 import { advanceDiplomacy, requestAid, reviewProposals, surplus } from './diplomacy.js';
 import { kitDemand } from './community.js';
 // Regional industry has its own warehouses and short-haul service.
-// Nothing here debits the town or changes a paid train's manifest.
+// Contract settlements report earnings to the region on delivery.
 export { mills } from './mills.js';
 export const batchTime = 30;
 export const haulTime = 12;
 export const expressTime = 8;
 export const depotTime = 20;
 export const capacity = 6;
-export const storageLimit = r => r.warehouse ? capacity + 4 : capacity;
+export const storageLimit = r => r.warehouse ? capacity + (r.racks ? 8 : 4) : capacity;
 export const serviceTime = 60;
 export const kitYield = 8;
 
@@ -28,6 +29,42 @@ export function marketQuote(routes, i) {
     sell: 5 + scarcity + Math.max(0, capacity - s.output) / 2,
     space: storageLimit(r) - s.input - reserved,
   };
+}
+
+export function contractPrice(routes, i) {
+  const buyer = routes[mills[i].to];
+  return marketQuote(routes, i).sell + 4 + Math.min(3, buyer.supply.unserved);
+}
+
+// Estimate packing with current stock and staff, assuming immediate dispatch.
+// Each mill batch consumes one input and supplies one two-export package.
+export function packingForecast(r) {
+  const f = r.factory, s = r.supply;
+  const target = f.remaining || orderSize;
+  const committed = Number(!!(f.ready || f.processing));
+  const stocked = s.output / 2;
+  const missing = Math.max(0, target - committed - stocked - s.input);
+  const speed = packingRate(r);
+  let seconds = f.processing / speed;
+  for (let lot = 1; lot <= target - committed - missing; lot++) {
+    const available = (lot - stocked) * batchTime - s.progress;
+    seconds = Math.max(seconds, available) + packingTime / speed;
+  }
+  return { target, missing, seconds: Math.ceil(seconds) };
+}
+
+function renewContracts(routes) {
+  let changed = false;
+  for (const [i, r] of routes.entries()) {
+    const f = r.factory;
+    if (!f?.floor || f.remaining || f.cargo || r.supply.enabled || r.supply.barter || !routes[mills[i].to].level) continue;
+    const price = contractPrice(routes, i);
+    if (price < f.floor) continue;
+    f.rate = price;
+    f.remaining = orderSize;
+    changed = true;
+  }
+  return changed;
 }
 
 function serviceResidents(r) {
@@ -78,9 +115,11 @@ export function dispatchBlock(routes, i) {
   const destination = routes[mill.to];
   if (s.transit) return 'In transit · ' + Math.ceil(s.transit) + 's';
   if (affected(routes, i, 'storm')) return 'Dust storm · grounded';
-  if (!s.enabled && !s.barter) return 'Dispatch off';
+  const factory = routes[i].factory;
+  if (!s.enabled && !s.barter && !factory?.remaining) return 'Dispatch off';
   if (!destination.level) return 'Destination undeveloped';
   if (destination.supply.input > storageLimit(destination) - 2) return 'Destination stocked';
+  if (factory?.remaining) return factory.ready ? null : factory.processing ? 'Packing contract' : 'Waiting for exports';
   if (s.barter) {
     if (destination.supply.input > 1) return 'Partner has enough inputs';
     if (!surplus(destination)) return 'Partner needs its kits';
@@ -90,7 +129,7 @@ export function dispatchBlock(routes, i) {
   return null;
 }
 
-export function advanceSupply(routes, dt, onDispatch) {
+export function advanceSupply(routes, dt, onDispatch, onArrival) {
   let changed = false;
   const quorum = routes.filter(r => r.level).length >= 2;
   // Advance to the next arrival or completed batch. A delivery at the end
@@ -101,6 +140,7 @@ export function advanceSupply(routes, dt, onDispatch) {
     if (e.enabled || incidentActive(e)) step = Math.min(step, e.remaining);
     const paused = e.phase === 'impact' && e.kind === 'quake' ? routes[e.site] : null;
     if (quorum) step = Math.min(step, routes[0].council.remaining);
+    if (renewContracts(routes)) changed = true;
     // A kit payment can free storage or fund another link. Resolve
     // these departures before advancing time. Each drone launches once.
     let paid;
@@ -115,7 +155,8 @@ export function advanceSupply(routes, dt, onDispatch) {
           s.exchanges = Math.min(1e8, s.exchanges + 1);
           paid = true;
         }
-        s.output -= 2;
+        if (r.factory?.remaining) loadOrder(r.factory);
+        else s.output -= 2;
         s.duration = s.depot ? expressTime : haulTime;
         s.transit = s.duration;
         changed = true;
@@ -129,6 +170,10 @@ export function advanceSupply(routes, dt, onDispatch) {
         if (p.mediation) step = Math.min(step, p.mediation);
         if (p.talks) step = Math.min(step, p.talks);
       }
+      if (!r.sheltered && r !== paused) {
+        if (startPacking(r)) changed = true;
+        if (r.factory?.processing) step = Math.min(step, r.factory.processing / packingRate(r));
+      }
       if (s.building) step = Math.min(step, s.building);
       if (s.transit) step = Math.min(step, s.transit);
       if (!r.sheltered && r !== paused && s.input && s.output < storageLimit(r)) step = Math.min(step, batchTime - s.progress);
@@ -136,6 +181,14 @@ export function advanceSupply(routes, dt, onDispatch) {
     for (const r of routes) {
       if (!r.level) continue;
       const s = r.supply;
+      if (!r.sheltered && r !== paused && r.factory?.processing) {
+        r.factory.processing -= step * packingRate(r);
+        if (r.factory.processing <= 1e-8) {
+          r.factory.processing = 0;
+          r.factory.ready = true;
+          changed = true;
+        }
+      }
       if (s.building) {
         s.building -= step;
         if (s.building <= 1e-8) {
@@ -162,6 +215,7 @@ export function advanceSupply(routes, dt, onDispatch) {
       if (s.transit < 1e-8) {
         s.transit = 0;
         const dest = routes[mills[i].to].supply;
+        settleOrder(r, i, onArrival);
         dest.input = Math.min(storageLimit(routes[mills[i].to]), dest.input + 2);
         changed = true;
       }

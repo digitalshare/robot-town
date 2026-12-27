@@ -1,3 +1,4 @@
+import { validFloor, machinery, rackCost, factoryCost, orderSize, restoreIndustry, cancelOrder } from './industry.js';
 import { jobMatches, reconcileWorkers } from './commuting.js';
 import { nextDeparture, rotateDepartures } from './dispatch.js';
 import { dispatchPolicies, capacity, freeShuttle, maxFleet, spacing, upgrades, trafficBlock } from './transport.js';
@@ -7,7 +8,7 @@ import { restoreCouncil, resolution } from './regionalCouncil.js';
 import { restoreDiplomacy, talksSeconds, termSeconds, disputed, mediationSeconds } from './diplomacy.js';
 import { restoreCommunities, gather, gatheringTime, festivalDue } from './community.js';
 import { plannerState, advancePlan, developmentState, works, buildTime, fundingGap } from './planning.js';
-import { restoreSupply, advanceSupply, marketQuote, mills, depotTime } from './supply.js';
+import { contractPrice, restoreSupply, advanceSupply, marketQuote, mills, depotTime } from './supply.js';
 import { baseBeds, restorePopulation, settle, projects, lotSeconds, residentName, moveInterval, cycle } from './population.js';
 import { sites } from './missions.js';
 
@@ -47,14 +48,17 @@ export function regionState(raw, missions) {
   });
   restorePopulation(routes, raw);
   restoreCommunities(routes, raw);
-  restorePassengers(routes, raw);
   routes.forEach((r, i) => {
     for (const key of Object.keys(works)) r[key] = !!r.level && raw?.[i]?.[key] === true;
+    r.racks = r.warehouse && raw[i].factory?.built === true && raw[i].racks === true;
     r.sheltered = raw?.[i]?.sheltered === true;
     r.preparedness = preparednessState(r, raw?.[i]?.preparedness);
     r.development = developmentState(r, raw?.[i]?.development);
   });
   restoreSupply(routes, raw);
+  restoreIndustry(routes, raw);
+  // Commuter validation needs the full job count including factory positions.
+  restorePassengers(routes, raw);
   restoreDiplomacy(routes, raw);
   routes.forEach((r, i) => { r.plan = plannerState(r, raw?.[i]?.plan); });
   routes[0].emergency = restoreEmergency(routes, raw?.[0]?.emergency);
@@ -265,11 +269,80 @@ export function createRegion(store) {
     save(lines[i].name + ' · ' + item + price + ' cr');
     return null;
   }
+  function factoryCheck(i, action) {
+    const routes = get(), r = routes[i];
+    if (store.conflict) return 'Another tab has a newer save.';
+    if (!Number.isInteger(i) || !r?.level) return 'Develop this site first.';
+    const f = r.factory;
+    if (action === 'build') {
+      if (f.built) return 'Factory already built.';
+      if (Object.entries(factoryCost).some(([key, n]) => balance()[key] < n)) return 'Needs ' + describe(factoryCost);
+      return null;
+    }
+    if (!f.built) return 'Build a factory first.';
+    if (action === 'upgrade' || action === 'racks') {
+      if (action === 'racks' && !r.warehouse) return 'Build a warehouse in Regional infrastructure.';
+      if (action === 'racks' && r.racks) return 'Warehouse already expanded.';
+      const cost = action === 'upgrade' ? machinery[f.tier]?.cost : rackCost;
+      if (!cost) return 'Fully upgraded.';
+      return Object.entries(cost).some(([item, n]) => balance()[item] < n) ? 'Needs ' + describe(cost) : null;
+    }
+    if (action === 'renew') {
+      if (!routes[mills[i].to].level) return 'Develop the destination first.';
+      return r.supply.enabled || r.supply.barter ? 'Stop auto-send or barter first.' : null;
+    }
+    if (action === 'sign' && f.floor) return 'Auto-renew active';
+    if (action === 'cancel') return f.remaining ? null : 'No pending order.';
+    if (action !== 'sign' || f.remaining || f.cargo) return 'Order unavailable.';
+    if (!routes[mills[i].to].level) return 'Develop the destination first.';
+    if (r.supply.enabled || r.supply.barter) return 'Stop auto-send or barter first.';
+    return null;
+  }
+  function factoryAction(i, action, expected) {
+    const error = factoryCheck(i, action);
+    if (error) return error;
+    const routes = get(), f = routes[i].factory;
+    const name = lines[i].name + ' · ';
+    if (action === 'build') {
+      pay(factoryCost);
+      f.built = true;
+      save(name + 'Factory −' + describe(factoryCost));
+    } else if (action === 'upgrade') {
+      if (expected !== f.tier) return 'Factory level changed.';
+      const upgrade = machinery[f.tier];
+      pay(upgrade.cost);
+      f.tier++;
+      reconcileWorkers(routes);
+      routes[i].plan = plannerState(routes[i], routes[i].plan);
+      save(name + upgrade.name + ' −' + describe(upgrade.cost));
+    } else if (action === 'racks') {
+      pay(rackCost);
+      routes[i].racks = true;
+      save(name + 'Warehouse racks −' + describe(rackCost));
+    } else if (action === 'renew') {
+      if (expected !== 0 && !validFloor(expected)) return 'Invalid minimum price.';
+      f.floor = expected;
+      save(name + (expected ? 'Auto-renew at ' + expected + ' cr or more' : 'Auto-renew off'));
+    } else if (action === 'cancel') {
+      cancelOrder(f);
+      save(name + 'Cancelled unshipped orders');
+    } else {
+      if (expected !== contractPrice(routes, i)) return 'Price changed. Check the new quote.';
+      f.rate = expected;
+      f.remaining = orderSize;
+      save(name + orderSize + ' shipments at ' + expected + ' cr each');
+    }
+    return null;
+  }
+  function receiveOrder(i, price) {
+    balance().credits += price;
+    store.economy.record(lines[i].name + ' → ' + lines[mills[i].to].name + ' · Contract +' + price + ' cr');
+  }
   function toggleBarter(i) {
     const routes = get();
     if (store.conflict || !Number.isInteger(i) || !routes[i]?.level || !routes[mills[i].to].level) return;
     const s = routes[i].supply;
-    if (s.enabled) return;
+    if (s.enabled || routes[i].factory.floor || routes[i].factory.remaining) return;
     s.barter = !s.barter;
     save();
   }
@@ -418,7 +491,7 @@ export function createRegion(store) {
   function toggleSupply(i) {
     const r = get()[i];
     if (!r?.level || store.conflict) return;
-    if (r.supply.barter) return;
+    if (r.supply.barter || r.factory.floor || r.factory.remaining) return;
     r.supply.enabled = !r.supply.enabled;
     save();
   }
@@ -430,6 +503,12 @@ export function createRegion(store) {
       let step = sheltered < 0 ? dt : Math.min(dt, e.remaining);
       const service = routes[0].service;
       if (service) step = Math.min(step, service.remaining);
+      // A new hire affects only the part of a long tick after their arrival.
+      if (routes.some(r => r.factory.tier)) {
+        for (const r of routes) {
+          if (r.level && !r.sheltered) step = Math.min(step, moveInterval - r.time % moveInterval);
+        }
+      }
       for (const r of routes) {
         for (const job of r.commuters) step = Math.min(step, job.remaining);
       }
@@ -461,7 +540,7 @@ export function createRegion(store) {
     const dispatch = nextCheck <= 0;
     if (dispatch) nextCheck = 1;
     const routes = get();
-    let changed = advanceSupply(routes, dt, store.conflict ? null : logDispatch);
+    let changed = advanceSupply(routes, dt, store.conflict ? null : logDispatch, receiveOrder);
     let newlyEligible;
     for (let i = 0; i < routes.length; i++) {
       const r = routes[i];
@@ -520,5 +599,5 @@ export function createRegion(store) {
     }
     return changed;
   }
-  return { get, setDispatchPolicy, upgradeCheck, upgradeTransport, toggleCommuting, toggleService, passengerCheck, boardPassenger, evacuate, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
+  return { get, factoryCheck, factoryAction, setDispatchPolicy, upgradeCheck, upgradeTransport, toggleCommuting, toggleService, passengerCheck, boardPassenger, evacuate, buildPreparedness, setResponsePolicy, toggleEmergencies, dispatchResponse, check, build, expand, approveResolution, togglePact, bookFestival, toggleGathering, toggleUpgrades, toggleWork, togglePlanner, setWorkshop, send, toggle, toggleSupply, toggleBarter, buildDepot, tradeLocal, tick };
 }

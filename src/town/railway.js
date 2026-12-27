@@ -85,10 +85,10 @@ function infrastructure(line, route, accent, inside, arrivals) {
       block(accent, cx, .9, -5.68, .6, .1, .08);
     }
     for (let j = 0; j < jobs; j++) {
-      const cx = x + berth(j);
+      const cx = x + (jobs > 7 ? -10.5 + j : berth(j));
       block(MAT.wallGray, cx, .39, 5, 1, .7, .8);
       block(MAT.solar, cx, 1, 5.25, .96, .6, .13);
-      block(MAT.screen, cx, 1, 5.17, .78, .4, .05);
+      block(j >= jobs - route.factory.tier ? MAT.orange : MAT.screen, cx, 1, 5.17, .78, .4, .05);
       block(accent, cx, 1.28, 5.33, .7, .06, .04);
       block(MAT.dark, cx, .77, 4.78, .75, .06, .27);
       for (const dx of [-.22, 0, .22]) block(MAT.cyanSoft, cx + dx, .81, 4.78, .13, .03, .12);

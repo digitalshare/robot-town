@@ -1,3 +1,4 @@
+import { cancelOrder } from './industry.js';
 import { regionState } from './region.js';
 import { missionState } from './missions.js';
 import { worldState } from './world.js';
@@ -408,6 +409,7 @@ export function createTownStore(storage = globalThis.localStorage) {
           pact.active = false;
           pact.talks = 0;
         }
+        cancelOrder(route.factory);
         route.supply.enabled = false;
         route.supply.barter = false;
         route.development = { upgrades: false, upgradeTime: 0, project: null, workTime: 0 };

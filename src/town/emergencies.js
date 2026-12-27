@@ -93,7 +93,7 @@ export function cascadeTarget(routes) {
   const e = routes[0].emergency;
   if (!incidentActive(e) || !e.enabled || e.source !== null) return null;
   const r = routes[e.site], s = r.supply, to = mills[e.site].to;
-  if (r.sheltered || !(s.enabled || s.barter) || s.transit || !routes[to].level || routes[to].supply.input) return null;
+  if (r.sheltered || !(s.enabled || s.barter || r.factory?.remaining) || s.transit || !routes[to].level || routes[to].supply.input) return null;
   return to;
 }
 
