@@ -1,7 +1,7 @@
 import { factoryStaff } from '../town/population.js';
 import { machinery, rackCost, packingRate, factoryAccounts, factoryCost, orderSize, products, packingTime } from '../town/industry.js';
 import { lines, describe } from '../town/region.js';
-import { storageLimit, contractPrice, dispatchBlock, mills } from '../town/supply.js';
+import { packingForecast, storageLimit, contractPrice, dispatchBlock, mills } from '../town/supply.js';
 import { affected } from '../town/emergencies.js';
 import { el } from './dom.js';
 
@@ -32,7 +32,7 @@ export function setupIndustry(find, railway, render) {
       return result.net;
     };
   });
-  const cards = mills.map(({ to, output }, i) => {
+  const cards = mills.map(({ to, input, output }, i) => {
     const feedback = el('p', { 'aria-live': 'polite' });
     const action = el('button', { className: 'factory-action', onclick: () => {
       const { mode, price } = action.dataset;
@@ -50,9 +50,16 @@ export function setupIndustry(find, railway, render) {
       feedback.textContent = railway.factoryAction(i, 'racks') || '';
       render();
     } });
+    const forecast = el('p'), shortage = el('p', { className: 'factory-shortage', role: 'status' });
+    const minimum = el('select', { className: 'factory-floor', onchange: () => {
+      feedback.textContent = railway.factoryAction(i, 'renew', Number(minimum.value)) || '';
+      render();
+    } }, el('option', { value: '0', text: 'Off' }),
+    Array.from({ length: 11 }, (_, j) => el('option', { value: j + 9, text: j + 9 + ' cr or more' })));
+    const automation = el('div', {}, el('label', {}, 'Auto-renew ', minimum), forecast, shortage);
     const improvements = el('div', { className: 'factory-options' }, efficiency, upgrade, racks);
     const card = el('div', { className: 'factory' }, el('b', { text: lines[i].name + ' · ' + products[i] }),
-      recipe, quote, state, progress, action, feedback, totals, improvements);
+      recipe, quote, state, progress, action, feedback, automation, totals, improvements);
     panel.append(card);
     return routes => {
       const r = routes[i], f = r.factory;
@@ -63,6 +70,16 @@ export function setupIndustry(find, railway, render) {
       const mode = !f.built ? 'build' : f.remaining ? 'cancel' : 'sign';
       const reason = railway.factoryCheck(i, mode);
       const rate = packingRate(r);
+      automation.hidden = !f.built || !linked;
+      if (!automation.hidden) {
+        minimum.value = String(f.floor);
+        minimum.disabled = !!railway.factoryCheck(i, 'renew');
+        const { target, missing, seconds } = packingForecast(r);
+        const scope = f.remaining ? 'Current order' : 'Next order';
+        forecast.textContent = scope + ' · ' + (target - missing) + '/' + target + ' packable' +
+          (seconds ? ' · ~' + seconds + 's excluding dispatch delays' : '');
+        shortage.textContent = missing ? 'Short ' + missing + ' ' + input + ' for this forecast' : '';
+      }
       improvements.hidden = !f.built;
       if (f.built) {
         efficiency.textContent = factoryStaff(r) + '/' + f.tier + ' operators · ' + (100 * rate) + '% packing speed';
@@ -95,14 +112,17 @@ export function setupIndustry(find, railway, render) {
       action.dataset.mode = mode;
       action.dataset.price = price;
       action.disabled = !!reason;
-      action.textContent = reason || (mode === 'build' ? 'Build factory · ' + describe(factoryCost) :
-        mode === 'cancel' ? 'Cancel unshipped orders' : 'Sign contract · ' + price * orderSize + ' cr total');
+      action.textContent = f.floor && !f.remaining ? (f.cargo ? 'Awaiting final delivery' :
+        price < f.floor ? 'Waiting for ' + f.floor + ' cr · bid ' + price + ' cr' : 'Auto-renew active') : reason || (mode === 'build' ? 'Build factory · ' + describe(factoryCost) :
+        mode === 'cancel' ? (f.floor ? 'Cancel orders and auto-renew' : 'Cancel unshipped orders') : 'Sign contract · ' + price * orderSize + ' cr total');
       totals.textContent = f.built ? f.delivered + ' delivered · ' + f.earned + ' cr earned' : '';
     };
   });
   return routes => {
     const pending = routes.reduce((sum, r) => sum + r.factory.remaining + Number(!!r.factory.cargo), 0);
-    toggle.textContent = 'Factories and contracts' + (pending ? ' · ' + pending + ' pending' : '');
+    const shortages = routes.filter(r => (r.factory.remaining || r.factory.floor) && packingForecast(r).missing).length;
+    toggle.textContent = 'Factories and contracts' + (pending ? ' · ' + pending + ' pending' : '') +
+      (shortages ? ' · Shortages ' + shortages : '');
     if (panel.hidden) return;
     profit.hidden = !routes.some(r => r.factory.built);
     if (!accounts.hidden) find('net').textContent = rows.reduce((sum, update, i) => sum + update(routes[i]), 0) + ' cr';

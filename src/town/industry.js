@@ -18,6 +18,7 @@ export function factoryAccounts(r) {
 }
 
 export const packingTime = 15;
+export const validFloor = n => Number.isInteger(n) && n >= 9 && n <= 19;
 export const orderSize = 3;
 export const products = ['Alloy coils', 'Component kits', 'Power cells'];
 
@@ -26,7 +27,7 @@ export function restoreIndustry(routes, raw) {
     const old = raw?.[i]?.factory;
     const built = !!r.level && old?.built === true;
     const linked = built && routes[mills[i].to].level;
-    const price = n => Number.isInteger(n) && n >= 9 && n <= 19 ? n : 0;
+    const price = n => validFloor(n) ? n : 0;
     const cargo = linked && r.supply.transit ? price(old.cargo) : 0;
     const remaining = linked && !r.supply.enabled && !r.supply.barter && price(old.rate) &&
       Number.isInteger(old.remaining) && old.remaining > 0 && old.remaining <= orderSize - Number(!!cargo)
@@ -35,7 +36,8 @@ export function restoreIndustry(routes, raw) {
       old.processing <= packingTime ? old.processing : 0;
     const total = n => built && Number.isSafeInteger(n) && n > 0 ? n : 0;
     const tier = built && Number.isInteger(old.tier) && old.tier > 0 && old.tier <= machinery.length ? old.tier : 0;
-    r.factory = { built, tier, remaining, rate: remaining ? old.rate : 0, cargo, processing,
+    const floor = linked && !r.supply.enabled && !r.supply.barter ? price(old.floor) : 0;
+    r.factory = { built, tier, floor, remaining, rate: remaining ? old.rate : 0, cargo, processing,
       ready: built && !processing && old.ready === true, delivered: total(old?.delivered), earned: total(old?.earned) };
   });
 }
@@ -51,7 +53,7 @@ export function startPacking(r) {
 }
 
 export function cancelOrder(f) {
-  f.remaining = f.rate = 0;
+  f.floor = f.remaining = f.rate = 0;
 }
 
 export function loadOrder(f) {

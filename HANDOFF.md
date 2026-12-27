@@ -145,3 +145,9 @@ Run `npm run verify:industry` for pricing, production, payments, emergencies and
 Factory tiers 0–2 add the same number of operator jobs. `factoryStaff` in `population.js` allocates local and incoming workers. Keep factory operators out of the freight multiplier. `factory.processing` stores remaining work at the base rate. The supply loop applies current packing speed and the regional clock splits at recruitment and commuter boundaries.
 
 Restore racks before validating supply inventories, then restore machine tiers before commuter assignments. `factoryAccounts` derives lifetime credit investment from installed equipment and keeps pending revenue separate. A pre-upgrade factory defaults to tier zero. The industry checks cover mid-order upgrades, worker arrivals and expiry, warehouse imports, net credits, and the dashboard in Chromium.
+
+### Automatic contracts
+
+A factory's `floor` is zero for manual operation or an integer from 9 through 19 credits. The supply loop checks live bids before dispatch at each simulation step. Only idle lines with no contract cargo can sign. Changing the floor leaves current prices untouched. Auto-send and barter exclude automation. Local saves retain it, while cancellation and import clear it through `cancelOrder`.
+
+`packingForecast` in `supply.js` overlaps mill batches with packing and counts a committed package once. It uses on-site stock only. Run both industry checks for threshold changes, final delivery, cancellation, import and shortage coverage.

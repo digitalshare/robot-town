@@ -1388,3 +1388,5 @@ select.object-field__input optgroup {
 .factory-net { display: flex; justify-content: space-between; font-size: 15px; }
 .factory-options, .factory-row { margin-top: 10px; padding-top: 6px; border-top: 1px solid #345a68; }
 .factory-speed { color: #9fe5d4; }
+.factory-shortage { color: #ffca85; }
+#rail-factories .factory-floor { margin: 6px 0; font-size: 12px; }

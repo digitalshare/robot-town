@@ -1,4 +1,4 @@
-import { packingRate, startPacking, loadOrder, settleOrder } from './industry.js';
+import { orderSize, packingTime, packingRate, startPacking, loadOrder, settleOrder } from './industry.js';
 import { mills } from './mills.js';
 import { advanceEmergency, affected, incidentActive } from './emergencies.js';
 import { advanceCouncil } from './regionalCouncil.js';
@@ -34,6 +34,37 @@ export function marketQuote(routes, i) {
 export function contractPrice(routes, i) {
   const buyer = routes[mills[i].to];
   return marketQuote(routes, i).sell + 4 + Math.min(3, buyer.supply.unserved);
+}
+
+// Estimate packing with current stock and staff, assuming immediate dispatch.
+// Each mill batch consumes one input and supplies one two-export package.
+export function packingForecast(r) {
+  const f = r.factory, s = r.supply;
+  const target = f.remaining || orderSize;
+  const committed = Number(!!(f.ready || f.processing));
+  const stocked = s.output / 2;
+  const missing = Math.max(0, target - committed - stocked - s.input);
+  const speed = packingRate(r);
+  let seconds = f.processing / speed;
+  for (let lot = 1; lot <= target - committed - missing; lot++) {
+    const available = (lot - stocked) * batchTime - s.progress;
+    seconds = Math.max(seconds, available) + packingTime / speed;
+  }
+  return { target, missing, seconds: Math.ceil(seconds) };
+}
+
+function renewContracts(routes) {
+  let changed = false;
+  for (const [i, r] of routes.entries()) {
+    const f = r.factory;
+    if (!f?.floor || f.remaining || f.cargo || r.supply.enabled || r.supply.barter || !routes[mills[i].to].level) continue;
+    const price = contractPrice(routes, i);
+    if (price < f.floor) continue;
+    f.rate = price;
+    f.remaining = orderSize;
+    changed = true;
+  }
+  return changed;
 }
 
 function serviceResidents(r) {
@@ -109,6 +140,7 @@ export function advanceSupply(routes, dt, onDispatch, onArrival) {
     if (e.enabled || incidentActive(e)) step = Math.min(step, e.remaining);
     const paused = e.phase === 'impact' && e.kind === 'quake' ? routes[e.site] : null;
     if (quorum) step = Math.min(step, routes[0].council.remaining);
+    if (renewContracts(routes)) changed = true;
     // A kit payment can free storage or fund another link. Resolve
     // these departures before advancing time. Each drone launches once.
     let paid;

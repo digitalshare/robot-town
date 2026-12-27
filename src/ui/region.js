@@ -76,7 +76,7 @@ export function setupRegion(store, railway, locate) {
         's' + (s.unserved ? ' · Missed service: ' + s.unserved : '');
       const partner = routes[to].supply;
       link.hidden = !routes[to].level;
-      agreement.disabled = store.conflict || s.enabled || !!r.factory.remaining;
+      agreement.disabled = store.conflict || s.enabled || !!r.factory.floor || !!r.factory.remaining;
       agreement.setAttribute('aria-pressed', String(s.barter));
       agreement.textContent = s.enabled ? 'Stop auto-send to barter' :
         (s.barter ? 'End barter' : 'Sign barter agreement') + ' · ' + lines[to].name;
@@ -87,7 +87,7 @@ export function setupRegion(store, railway, locate) {
       depot.hidden = !s.barter || s.depot || !!s.building;
       depot.disabled = store.conflict || s.output < 2 || partner.output < 2;
       depot.textContent = 'Build joint depot · 2 exports each';
-      toggle.disabled = store.conflict || !!r.factory.remaining || s.barter || (!routes[to].level && !s.enabled);
+      toggle.disabled = store.conflict || !!r.factory.floor || !!r.factory.remaining || s.barter || (!routes[to].level && !s.enabled);
       toggle.setAttribute('aria-pressed', String(s.enabled));
     };
   });

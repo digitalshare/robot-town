@@ -1,4 +1,4 @@
-import { machinery, rackCost, factoryCost, orderSize, restoreIndustry, cancelOrder } from './industry.js';
+import { validFloor, machinery, rackCost, factoryCost, orderSize, restoreIndustry, cancelOrder } from './industry.js';
 import { jobMatches, reconcileWorkers } from './commuting.js';
 import { nextDeparture, rotateDepartures } from './dispatch.js';
 import { dispatchPolicies, capacity, freeShuttle, maxFleet, spacing, upgrades, trafficBlock } from './transport.js';
@@ -287,6 +287,11 @@ export function createRegion(store) {
       if (!cost) return 'Fully upgraded.';
       return Object.entries(cost).some(([item, n]) => balance()[item] < n) ? 'Needs ' + describe(cost) : null;
     }
+    if (action === 'renew') {
+      if (!routes[mills[i].to].level) return 'Develop the destination first.';
+      return r.supply.enabled || r.supply.barter ? 'Stop auto-send or barter first.' : null;
+    }
+    if (action === 'sign' && f.floor) return 'Auto-renew active';
     if (action === 'cancel') return f.remaining ? null : 'No pending order.';
     if (action !== 'sign' || f.remaining || f.cargo) return 'Order unavailable.';
     if (!routes[mills[i].to].level) return 'Develop the destination first.';
@@ -314,6 +319,10 @@ export function createRegion(store) {
       pay(rackCost);
       routes[i].racks = true;
       save(name + 'Warehouse racks −' + describe(rackCost));
+    } else if (action === 'renew') {
+      if (expected !== 0 && !validFloor(expected)) return 'Invalid minimum price.';
+      f.floor = expected;
+      save(name + (expected ? 'Auto-renew at ' + expected + ' cr or more' : 'Auto-renew off'));
     } else if (action === 'cancel') {
       cancelOrder(f);
       save(name + 'Cancelled unshipped orders');
@@ -333,7 +342,7 @@ export function createRegion(store) {
     const routes = get();
     if (store.conflict || !Number.isInteger(i) || !routes[i]?.level || !routes[mills[i].to].level) return;
     const s = routes[i].supply;
-    if (s.enabled || routes[i].factory.remaining) return;
+    if (s.enabled || routes[i].factory.floor || routes[i].factory.remaining) return;
     s.barter = !s.barter;
     save();
   }
@@ -482,7 +491,7 @@ export function createRegion(store) {
   function toggleSupply(i) {
     const r = get()[i];
     if (!r?.level || store.conflict) return;
-    if (r.supply.barter || r.factory.remaining) return;
+    if (r.supply.barter || r.factory.floor || r.factory.remaining) return;
     r.supply.enabled = !r.supply.enabled;
     save();
   }

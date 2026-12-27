@@ -8,7 +8,7 @@ let fixture;
 const town = createTownStore({ getItem: () => null, setItem: (key, value) => { fixture = { key, value }; } });
 const state = town.getState();
 for (const site of state.missions.regions) site.mapped = true;
-state.region[0] = { level: 2, trips: 1, warehouse: true, supply: { output: 6 } };
+state.region[0] = { level: 2, trips: 1, warehouse: true, supply: { input: 0, output: 4 } };
 state.region[1] = { level: 1, trips: 2 };
 state.region[2] = { level: 1 };
 town.save();
@@ -46,8 +46,17 @@ try {
   await page.screenshot({ path: 'shots/industry.png' });
   await button.evaluate(node => node.click());
   assert.match(await button.innerText(), /Sign contract/);
+  const floor = card.locator('.factory-floor');
+  await floor.selectOption('19');
+  assert.match(await card.innerText(), /Waiting for 19 cr/);
+  assert.match(await card.innerText(), /2\/3 packable/);
+  assert.match(await card.innerText(), /Short 1 power/);
+  await floor.selectOption('9');
+  await page.waitForFunction(() => document.querySelector('.factory-action').textContent.includes('Cancel orders and auto-renew'));
+  await button.evaluate(node => node.click());
+  assert.equal(await floor.inputValue(), '0');
   assert.deepEqual(errors, []);
-  console.log('PASS factory construction, pricing, signing and cancellation');
+  console.log('PASS factory construction, pricing, renewals, forecasts, shortages and cancellation');
 } finally {
   await browser?.close();
   await server.close();

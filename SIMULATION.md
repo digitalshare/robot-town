@@ -252,6 +252,14 @@ Each filled factory job adds 25 percentage points to packing speed. Zero, one an
 
 Open **Factory profitability** for regional and site totals. Net credits equal delivered contract earnings minus the credit cost of each factory, its machinery and its racks. Pending revenue includes signed shipments and cargo in flight. It enters earnings on delivery. Materials, shared warehouse construction and other town expenses are excluded. Older factories keep their existing earnings and start with no upgrades.
 
+### Automatic contracts and shortages
+
+Under **Factories and contracts**, choose **Auto-renew** and set a minimum of 9–19 credits per shipment. An idle factory signs its first qualifying offer automatically. After the last shipment arrives, it checks the latest bid for another three shipments. A lower bid keeps the factory waiting. Turn off auto-send and barter first.
+
+Changing the minimum or choosing **Off** leaves signed orders intact. **Cancel orders and auto-renew** also cancels unshipped orders. Local saves remember the minimum. Older saves and imported towns default to **Off**.
+
+The forecast shows how many unshipped packages the site can finish with current supplies. An idle factory previews the next order. Packing time includes mill work and assumes steady staffing and immediate dispatch. Incoming materials, interruptions and delivery time are excluded. A shortage names the missing input and quantity. The section header counts affected sites with active orders or automation.
+
 ## Regional supply network
 
 Under **Economy → Regions → Supply network**, use **Auto-send** on each developed link. All three links together keep the mills supplied. Regional transfers run independently of paid trains. Automatic dispatch uses no town resources and earns no freight trips.
